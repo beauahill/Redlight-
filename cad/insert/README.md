@@ -33,7 +33,23 @@ The charge-module rails have 45° tapers and print without support.
 
 The rails in the side bay were drawn for a bare 30 × 35 mm board held by its
 two long edges. The real DFR0446 has its battery socket overhanging one long
-edge and its USB sockets close to both, so it probably will not slide into the
-slots. Test-fit it after printing. If it does not go in, stick the module to
-the faces of the rails with double-sided foam tape, parts facing the battery
-tube; there is about 15 mm of depth there and the module is about 10 mm thick.
+edge and its USB sockets right beside both, so it cannot go in the slots.
+
+`module_carrier.py` builds a small carrier that does fit the existing rails:
+
+* a tongue slides into the rail slots, up to their stop;
+* a deck sits above the rails and the module mounts on it, clear of them;
+* the module is held by an M3 × 6 screw through its mounting hole, a lip over
+  its free edge beside the battery socket, and a stop between the USB sockets;
+* the deck is open under the big USB socket, so wires can be soldered to the
+  back of the board there. Solder to the BAT pads; a plug in the battery socket
+  would hit the bay wall.
+
+It prints standing on its collar end (the end with the screw boss), no
+supports. The script loads the rev07 model and checks that neither the carrier
+nor the module's bulk intersects it; `out/module_carrier.png` shows three cuts
+across the bay.
+
+**Status: draft.** The module dimensions at the top of the script are estimates
+from photos. The mounting-hole position (C, D, E) and the gap between the USB
+sockets (K) need measuring before the carrier can be trusted to fit.
