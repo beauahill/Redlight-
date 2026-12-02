@@ -39,17 +39,26 @@ edge and its USB sockets right beside both, so it cannot go in the slots.
 
 * a tongue slides into the rail slots, up to their stop;
 * a deck sits above the rails and the module mounts on it, clear of them;
-* the module is held by an M3 × 6 screw through its mounting hole, a lip over
-  its free edge beside the battery socket, and a stop between the USB sockets;
+* a printed 2 mm pin goes through the module's mounting hole (2.4 mm, too
+  small for an M3 screw) and fixes its position;
+* an M3 × 6 screw beside the board's top edge clamps that corner down with
+  its head;
+* a lip holds the board's free edge beside the battery socket, and a stop sits
+  between the two USB sockets;
 * the deck is open under the big USB socket, so wires can be soldered to the
   back of the board there. Solder to the BAT pads; a plug in the battery socket
   would hit the bay wall.
 
+To fit the module: tilt it, slide its battery-socket edge under the lip, lower
+the other side so the hole drops over the pin, and drive the screw. Then slide
+the carrier into the rails from the deep end.
+
 It prints standing on its collar end (the end with the screw boss), no
 supports. The script loads the rev07 model and checks that neither the carrier
-nor the module's bulk intersects it; `out/module_carrier.png` shows three cuts
-across the bay.
+nor the module's bulk intersects it; `out/module_carrier.png` shows the fit.
 
-**Status: draft.** The module dimensions at the top of the script are estimates
-from photos. The mounting-hole position (C, D, E) and the gap between the USB
-sockets (K) need measuring before the carrier can be trusted to fit.
+The module dimensions at the top of the script were measured on the board,
+except two that only place the lip (where the big USB socket starts and where
+the BAT− pad ends), which are estimated from photos. The board stands 2.3 mm
+off the deck to clear its tallest solder point, which leaves 1.2 mm between the
+big USB socket and the battery tube wall. Not yet printed or tried.
