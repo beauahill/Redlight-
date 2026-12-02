@@ -51,9 +51,8 @@ M = 0.9      # micro USB overhang past the bottom edge
 N = 7.8      # tallest part above the board
 P = 2.2      # tallest solder point on the back
 Q = 1.5      # board thickness
-# Not measured; estimated from photos. Only the lip's position depends on them.
-USB_A_TOP = 21.0      # top edge to where the big USB socket starts
-BAT_PAD_END = 15.9    # top edge to the end of the BAT- pad on the socket side
+USB_A_TOP = 21.4      # top edge to where the big USB socket starts
+BAT_PAD_END = 15.3    # top edge to the end of the BAT- pad on the socket side
 
 # --- Insert rev07 (from insert.py) ----------------------------------------------------
 BAY_Y = (-15.41, 17.59)

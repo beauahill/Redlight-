@@ -57,8 +57,7 @@ It prints standing on its collar end (the end with the screw boss), no
 supports. The script loads the rev07 model and checks that neither the carrier
 nor the module's bulk intersects it; `out/module_carrier.png` shows the fit.
 
-The module dimensions at the top of the script were measured on the board,
-except two that only place the lip (where the big USB socket starts and where
-the BAT− pad ends), which are estimated from photos. The board stands 2.3 mm
-off the deck to clear its tallest solder point, which leaves 1.2 mm between the
-big USB socket and the battery tube wall. Not yet printed or tried.
+The module dimensions at the top of the script were all measured on the board.
+The board stands 2.3 mm off the deck to clear its tallest solder point, which
+leaves 1.2 mm between the big USB socket and the battery tube wall. Not yet
+printed or tried.
