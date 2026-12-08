@@ -80,3 +80,33 @@ both end there.
 It prints flat side down, channel up, no supports. Assumed, not measured:
 20 mm between bay centres, and that the fuse holder is fattest near its
 middle. Not yet printed or tried.
+
+## Battery adapter (stops the pack at the far end)
+
+The battery tube is a straight bore, open at the far end. Its only stop is
+four thin corner webs (0.5 mm thick, 7 mm legs), and the holders' chamfered
+corners slide past them, so the pack drops straight through.
+
+`battery_adapter.py` builds a sled that goes in with the pack:
+
+* two bars across the far end sit on the corner webs;
+* a frame hangs from the bars through the opening between the webs, and the
+  pack's end face rests on its side strips, so the sled adds nothing to the
+  pack's length. The frame ends 1 mm past the insert's far end;
+* the middle of the frame is open for the wiring on the pack's end face;
+* two rails run along one open face of the pack, above the holder's side
+  walls, to a cross bar and a 0.6 mm pull tab at the door end.
+
+Lay the pack on the sled with its far end on the frame, slide both in through
+the door opening, fold the tab over the pack's end and fit the door. The holder
+with the fuse cradle goes on the side away from the rails; its lead passes
+through the notch in the bar on that side.
+
+It prints rails down, no supports. The script checks it against the rev07
+model (no overlap; the bars cover 76 mm² of web) and against the pack as
+assumed (no overlap with holders or cells).
+
+A draft. Assumed, not measured: that the corner webs printed, where the cells
+sit in the holders, and that the door has room for the pack's end and the
+folded tab. As drawn the pack's door end is 0.2 mm proud of the flange face.
+Not yet printed or tried.
