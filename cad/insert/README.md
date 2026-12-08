@@ -61,3 +61,22 @@ The module dimensions at the top of the script were all measured on the board.
 The board stands 2.3 mm off the deck to clear its tallest solder point, which
 leaves 1.2 mm between the big USB socket and the battery tube wall. Not yet
 printed or tried.
+
+## Fuse cradle (three cells and the fuse)
+
+The battery tube is 41.5 × 42.5 mm inside. Two 2-cell holders back to back
+measure 40.1 × 32.5 mm empty, but the cells stand proud of the holders' open
+faces, so with cells in the pack fills the tube and the inline fuse holder
+(10.25 mm across, 45.8 mm long) does not fit beside it.
+
+`fuse_cradle.py` builds a dummy cell for the fourth bay. The fuse holder snaps
+into its channel and sits below the level of the cell tops, so the pack, fuse
+and leads slide out through the door as one block. The leads leave through the
+open pockets at each end of the cradle, run in the valley beside the
+neighbouring cell and cross the holder's end wall between the contact tabs.
+With the pack's minus end at the door, the fused + lead and the minus lead
+both end there.
+
+It prints flat side down, channel up, no supports. Assumed, not measured:
+20 mm between bay centres, and that the fuse holder is fattest near its
+middle. Not yet printed or tried.
