@@ -85,8 +85,10 @@ it and upload from the web page:
 ```
 
 Any **16-bit PCM WAV** (mono or stereo, any sample rate) works. The filesystem
-holds about 2 MB, roughly 45 s at the script's 22 kHz mono. The horn plays once
-per goal, and the lights run for the **Light duration** setting.
+is 2 MB; keep the file under about 1.8 MB, which is 40 s at the script's 22 kHz
+mono or 55 s at 16 kHz (pass the rate as the script's fourth argument). To
+replace a large horn, remove the old one on the web page first. The horn plays
+once per goal, and the lights run for the **Light duration** setting.
 
 ## Syncing to your TV
 
