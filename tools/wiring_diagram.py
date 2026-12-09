@@ -127,6 +127,10 @@ wire([(470, 946), (560, 946)], BLACK)
 wire([(700, 770), (700, 648)], BLACK)
 wire([(830, 770), (830, 732)], RED)
 wire([(870, 690), (870, 648)], RED)
+# Reworked v2 board only: the amp's own 5 V wire, from the 5V pad to its VIN hole.
+wire([(878, 640), (1085, 640), (1085, 436), (1120, 436)], RED, 3)
+tag(1097, 582, "amp power wire: 5V pad to the", RED)
+tag(1097, 599, "amp's VIN hole (reworked v2 board)", RED)
 
 for x, y, name, anchor in ((574, 805, "BAT+", "start"), (574, 845, "BAT−", "start"),
                            (574, 923, "VIN +", "start"), (574, 951, "VIN −", "start")):
@@ -156,7 +160,8 @@ notes = [
                             "Confirm each with a meter before soldering."]),
     ("Speaker", ["Both wires go to the amp. Neither goes to ground."]),
     ("Reworked v2 board", ["Wires W1 and W2 already sit on J1's GND and 5V",
-                           "pads. The amp also needs a wire from J1 5V to VIN."]),
+                           "pads. The amp needs its own wire from the 5V pad to",
+                           "its VIN hole (the end hole, next to GND)."]),
 ]
 y += 24
 for head, lines in notes:
