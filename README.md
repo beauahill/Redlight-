@@ -7,8 +7,9 @@ strobe and plays a horn/siren through the original speaker. It runs off a **wall
 batteries, and there's no phone app: everything is set up from a web page the
 light serves itself.
 
-* Polls the public NHL score feed (`api-web.nhle.com`), every 5 s during
-  your teams' games and slower otherwise
+* Polls the public NHL score feed (`api-web.nhle.com`): the game's own small
+  feed every 5 s while one of your teams is playing, and the all-games feed
+  now and then to find the next game
 * Pick any number of favorite teams
 * **TV delay** setting so the light goes off when *you* see the goal, not
   30 s early
@@ -97,12 +98,24 @@ Cable/satellite is typically 5–15 s behind the live feed and streaming
 from the light going off to seeing the goal on your TV. Put that number in
 **TV / stream delay**.
 
+The light can only be as quick as the NHL's feed. Measured during a game, the
+NHL's servers refresh their data about every 15 s, and the feed is then served
+through a cache that can hold an answer for another 20 s. The firmware asks
+past that cache while a game is on (`NHL_SKIP_CACHE` in `src/config.h`), so
+the light fires within about 5 to 20 s of the goal being entered. On
+cable or over-the-air TV, that can still be a few seconds after you see it.
+
+The status box on the web page shows how the last poll went, how long it took
+and the WiFi signal. Polls that often fail or take seconds point to a weak
+signal where the light sits.
+
 ## Project layout
 
 ```
 src/config.h      pins and defaults
 src/main.cpp      WiFi setup, button, main loop
 src/nhl.cpp       NHL score polling + goal detection
+src/httpget.h     the small HTTP reader the polling uses (PC test: tools/test_httpget.cpp)
 src/tower.cpp     light sequencing / patterns (runs in its own task)
 src/celebrate.cpp goal celebration, WAV player, synth siren
 src/web.cpp       settings page, status, WAV upload
