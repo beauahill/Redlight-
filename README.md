@@ -15,6 +15,8 @@ light serves itself.
   30 s early
 * Plays your own `horn.wav` (upload it from the browser), or a built-in
   synthesized horn + siren if none is installed
+* Firmware updates over WiFi from the same web page, so the light does not
+  have to come apart again
 * Goals that are overturned on review are handled, and goals scored
   before power-up are ignored
 * Light patterns: **Lighthouse** (default: a narrow beam sweeps around the
@@ -27,11 +29,10 @@ light serves itself.
 
 Hardware and wiring: **[docs/WIRING.md](docs/WIRING.md)**
 
-## Flash from a browser (no install)
+## Flash from a browser (first install, over USB)
 
 `firmware/redlight-xiao-c6-full-0x0.bin` is a ready-built image for the Seeed
-XIAO ESP32-C6 (bootloader, partition table and firmware in one file). Each
-file name ends with the flash address it must be written to.
+XIAO ESP32-C6 (bootloader, partition table and firmware in one file).
 
 1. Download the file, and plug the XIAO into a computer with a USB-C **data** cable.
 2. In Chrome or Edge, open <https://espressif.github.io/esptool-js/>.
@@ -39,16 +40,33 @@ file name ends with the flash address it must be written to.
 4. Set **Flash Address** to `0x0`, choose the file, and click **Program**.
 5. When it finishes, unplug and replug the XIAO (or press its reset button).
 
-**Updating a board that is already set up:** flash
-`redlight-xiao-c6-update-0x10000.bin` at address **`0x10000`**
-instead. That replaces only the firmware and keeps your WiFi and settings; the
-full image at `0x0` erases them. An update file written to `0x0` by mistake
-overwrites the bootloader ("Invalid image block, can't boot"); flash the full
-image at `0x0` to recover.
+The full image erases the WiFi details, the settings and the horn. If no port
+shows up, or the board keeps resetting, hold the XIAO's **BOOT** button while
+plugging it in.
 
-If no port shows up, or the board keeps resetting, hold the XIAO's **BOOT**
-button while plugging it in.
-The image is rebuilt by hand, so it can lag behind the source; build with
+## Update over WiFi
+
+Once the light is on your network, later firmware goes in from its web page:
+
+1. Download `firmware/redlight-xiao-c6-update.bin`.
+2. Open **http://goallight.local**, and under **Firmware** choose that file and
+   press **Install update**.
+3. Leave the light switched on. After about a minute it restarts, and the
+   page's **Installed build** line shows the new build date.
+
+WiFi details, settings and the horn are kept. The update is written beside the
+running firmware and only takes over once it has arrived whole. If the new
+firmware then cannot start up and reach WiFi, the light goes back to the
+previous firmware at its next restart.
+
+The update file is for the web page only. Over USB, always flash the full
+image at `0x0`: after a WiFi update the running firmware can be in the second
+slot, where a file written to `0x10000` would not be used.
+
+A board last flashed before WiFi updates existed has the old storage layout.
+Its page says so under **Firmware**; flash the full image once over USB.
+
+The images are rebuilt by hand, so they can lag behind the source; build with
 PlatformIO (below) after changing any code.
 
 ## Build & flash
@@ -82,14 +100,16 @@ a recording of a goal horn, your team's arena horn + goal song, etc. Convert
 it and upload from the web page:
 
 ```bash
-./tools/make_horn.sh goal-horn.mp3          # -> horn.wav (needs ffmpeg)
+./tools/make_horn.sh goal-horn.mp3            # -> horn.wav, first 30 s (needs ffmpeg)
+./tools/make_horn.sh goal-horn.mp3 horn.wav 45   # keep 45 s
 ```
 
-Any **16-bit PCM WAV** (mono or stereo, any sample rate) works. The filesystem
-is 2 MB; keep the file under about 1.8 MB, which is 40 s at the script's 22 kHz
-mono or 55 s at 16 kHz (pass the rate as the script's fourth argument). To
-replace a large horn, remove the old one on the web page first. The horn plays
-once per goal, and the lights run for the **Light duration** setting.
+The script writes a mono **IMA ADPCM** WAV, a compressed format a quarter the
+size of plain 16-bit audio: about 11 KB per second at its 22 kHz. The light has
+about 600 KB for the horn, so that is about 50 s. A plain **16-bit PCM** WAV
+(mono or stereo, any sample rate) plays too, but only about 13 s of it fits.
+Uploading a horn replaces the one that was there. The horn plays once per
+goal, and the lights run for the **Light duration** setting.
 
 ## Syncing to your TV
 
@@ -121,5 +141,6 @@ src/celebrate.cpp goal celebration, WAV player, synth siren
 src/web.cpp       settings page, status, WAV upload
 src/settings.cpp  settings stored in flash (NVS)
 docs/WIRING.md    parts list and schematic
+src/adpcm.h       decoder for compressed (IMA ADPCM) horn files (PC test: tools/test_adpcm.cpp)
 tools/make_horn.sh audio conversion helper
 ```

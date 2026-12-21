@@ -1,6 +1,7 @@
 #include "celebrate.h"
 #include <ESP_I2S.h>
 #include <LittleFS.h>
+#include "adpcm.h"
 #include "config.h"
 #include "settings.h"
 #include "tower.h"
@@ -39,7 +40,8 @@ static void writeMono(const int16_t *in, size_t n, int32_t gain) {
   }
 }
 
-// Plays a 16-bit PCM WAV (mono or stereo, any sample rate).
+// Plays a WAV file: 16-bit PCM or 4-bit IMA ADPCM, mono or stereo, any
+// sample rate.
 static bool playWav(const char *path) {
   File f = LittleFS.open(path, "r");
   if (!f) return false;
@@ -50,23 +52,20 @@ static bool playWav(const char *path) {
     return false;
   }
 
-  uint16_t channels = 0, bits = 0;
+  uint16_t format = 0, channels = 0, bits = 0, blockBytes = 0;
   uint32_t rate = 0, dataLen = 0;
   while (f.available()) {
     uint8_t ch[8];
     if (f.read(ch, 8) != 8) break;
     uint32_t len = ch[4] | (ch[5] << 8) | (ch[6] << 16) | ((uint32_t)ch[7] << 24);
-    if (!memcmp(ch, "fmt ", 4)) {
+    if (!memcmp(ch, "fmt ", 4) && len >= 16) {
       uint8_t fmt[16];
       f.read(fmt, 16);
-      uint16_t format = fmt[0] | (fmt[1] << 8);
+      format = fmt[0] | (fmt[1] << 8);
       channels = fmt[2] | (fmt[3] << 8);
       rate = fmt[4] | (fmt[5] << 8) | (fmt[6] << 16) | ((uint32_t)fmt[7] << 24);
+      blockBytes = fmt[12] | (fmt[13] << 8);
       bits = fmt[14] | (fmt[15] << 8);
-      if (format != 1) {
-        Serial.println("[audio] WAV must be uncompressed PCM");
-        return false;
-      }
       f.seek(len - 16 + (len & 1), SeekCur);
     } else if (!memcmp(ch, "data", 4)) {
       dataLen = len;
@@ -76,16 +75,42 @@ static bool playWav(const char *path) {
     }
   }
 
-  if (bits != 16 || channels < 1 || channels > 2 || !rate || !dataLen) {
-    Serial.printf("[audio] unsupported WAV (%u ch, %u bit, %lu Hz)\n", channels, bits, rate);
+  const uint16_t WAV_PCM = 1, WAV_IMA_ADPCM = 0x11;
+  bool adpcm = format == WAV_IMA_ADPCM;
+  bool known = adpcm ? bits == 4 && blockBytes >= 4 * channels && blockBytes <= 4096
+                     : format == WAV_PCM && bits == 16;
+  if (!known || channels < 1 || channels > 2 || !rate || !dataLen) {
+    Serial.printf("[audio] unsupported WAV (format %u, %u ch, %u bit, %lu Hz); use 16-bit PCM or IMA ADPCM\n",
+                  format, channels, bits, rate);
     return false;
   }
-  if (!i2sStart(rate)) return false;
 
-  Serial.printf("[audio] playing %s: %lu Hz, %u ch, %lu bytes\n", path, rate, channels, dataLen);
+  // ADPCM comes in blocks that each decode on their own.
+  uint8_t *block = nullptr;
+  int16_t *decoded = nullptr;
+  if (adpcm) {
+    block = (uint8_t *)malloc(blockBytes);
+    decoded = (int16_t *)malloc(imaSamplesPerBlock(blockBytes, channels) * sizeof(int16_t));
+  }
+  if ((adpcm && (!block || !decoded)) || !i2sStart(rate)) {
+    free(block);
+    free(decoded);
+    return false;
+  }
+
+  Serial.printf("[audio] playing %s: %s, %lu Hz, %u ch, %lu bytes\n", path, adpcm ? "ADPCM" : "PCM", rate,
+                channels, dataLen);
   int16_t buf[512];
   int32_t gain = gainQ15();
   while (dataLen && !stopAudio) {
+    if (adpcm) {
+      size_t want = dataLen > blockBytes ? blockBytes : dataLen;
+      size_t got = f.read(block, want);
+      if (!got) break;
+      dataLen -= got;
+      writeMono(decoded, imaDecodeBlock(block, got, channels, decoded), gain);
+      continue;
+    }
     size_t want = dataLen > sizeof(buf) ? sizeof(buf) : dataLen;
     size_t got = f.read((uint8_t *)buf, want);
     if (!got) break;
@@ -99,6 +124,8 @@ static bool playWav(const char *path) {
     writeMono(buf, samples, gain);
   }
   i2s.end();
+  free(block);
+  free(decoded);
   return true;
 }
 

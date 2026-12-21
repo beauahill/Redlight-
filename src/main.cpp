@@ -5,6 +5,7 @@
 #include <ESPmDNS.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
+#include <esp_ota_ops.h>
 #include "battery.h"
 #include "buttons.h"
 #include "celebrate.h"
@@ -16,6 +17,12 @@
 // The NHL poll runs a TLS handshake and a JSON parse on the loop task; give it
 // more than the default 8 KB of stack.
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
+
+// After an update over WiFi, the bootloader goes back to the previous
+// firmware unless the new one confirms that it works. Hold that confirmation
+// until setup() has reached WiFi and the web page, so a build that cannot get
+// that far (and so could not take another update) is undone at its next restart.
+extern "C" bool verifyRollbackLater() { return true; }
 
 void setup() {
   Serial.begin(115200);
@@ -40,6 +47,7 @@ void setup() {
 
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
   webBegin();
+  esp_ota_mark_app_valid_cancel_rollback();  // this firmware works: keep it
   Serial.printf("[web] open http://%s.local or http://%s\n", HOSTNAME,
                 WiFi.localIP().toString().c_str());
 }

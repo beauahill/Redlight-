@@ -1,8 +1,10 @@
 #include "web.h"
 #include <LittleFS.h>
+#include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
+#include <esp_ota_ops.h>
 #include "battery.h"
 #include "celebrate.h"
 #include "config.h"
@@ -12,6 +14,12 @@
 
 static WebServer server(80);
 static File uploadFile;
+
+// Firmware update over WiFi. Empty updateError = fine so far.
+static String updateError;
+static bool updateRunning = false;
+static bool updateInstalled = false;
+static const char FIRMWARE_BUILT[] = __DATE__ " " __TIME__;
 
 static const char *TEAMS[] = {
     "ANA", "BOS", "BUF", "CGY", "CAR", "CHI", "COL", "CBJ", "DAL", "DET", "EDM",
@@ -68,9 +76,20 @@ static void handleRoot() {
          "<form method=POST action=/upload enctype=multipart/form-data><fieldset><legend>Horn sound</legend>");
   h += hornFilePresent() ? F("Custom <code>horn.wav</code> installed. ")
                          : F("No WAV uploaded &mdash; using built-in synth siren. ");
-  h += F("Upload a 16-bit PCM WAV (see README for the ffmpeg command):<br>"
+  h += F("Upload a WAV made with <code>tools/make_horn.sh</code> (IMA ADPCM or 16-bit PCM, up to about 600 KB):<br>"
          "<input type=file name=f accept=.wav> <input type=submit value=Upload></fieldset></form>"
          "<form method=POST action=/delete-horn><button class=sec>Remove custom horn</button></form>"
+         "<form method=POST action=/update enctype=multipart/form-data "
+         "onsubmit=\"this.querySelector('[type=submit]').value='Installing, about a minute...'\">"
+         "<fieldset><legend>Firmware</legend>Installed build: ");
+  h += FIRMWARE_BUILT;
+  if (esp_ota_get_next_update_partition(nullptr)) {
+    h += F("<br>Update over WiFi: choose the <code>-update.bin</code> file. Keep the light switched on until it restarts.<br>"
+           "<input type=file name=f accept=.bin> <input type=submit value=\"Install update\">");
+  } else {
+    h += F("<br>Updating over WiFi needs the full image flashed once over USB (see README).");
+  }
+  h += F("</fieldset></form>"
          "<form method=POST action=/reset-wifi onsubmit=\"return confirm('Forget WiFi and reboot into setup mode?')\">"
          "<button class=sec>Reset WiFi</button></form>"
          "<script>async function u(){try{let s=await (await fetch('/status')).json();"
@@ -131,12 +150,88 @@ static void handleSave() {
 static void handleUploadData() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
+    celebrateStop();
+    LittleFS.remove(HORN_PATH);  // free the old horn's space first; there is not room for two
     uploadFile = LittleFS.open(HORN_PATH, "w");
   } else if (up.status == UPLOAD_FILE_WRITE && uploadFile) {
     uploadFile.write(up.buf, up.currentSize);
   } else if (up.status == UPLOAD_FILE_END && uploadFile) {
     uploadFile.close();
     Serial.printf("[web] horn uploaded, %u bytes\n", up.totalSize);
+  }
+}
+
+// True when these first bytes of an upload start an application image for
+// this chip. Turns away the horn, the full USB image (it starts with the
+// bootloader) and firmware for other boards before anything is written.
+static bool looksLikeFirmware(const uint8_t *b, size_t n) {
+  if (n < 36 || b[0] != ESP_IMAGE_HEADER_MAGIC) return false;
+  uint16_t chip = b[12] | (b[13] << 8);
+  uint32_t magic = b[32] | (b[33] << 8) | (b[34] << 16) | ((uint32_t)b[35] << 24);
+  return chip == CONFIG_IDF_FIRMWARE_CHIP_ID && magic == ESP_APP_DESC_MAGIC_WORD;
+}
+
+// Writes the upload into the firmware slot that is not running. The running
+// firmware is untouched until the whole image has arrived and checked out.
+static void handleUpdateData() {
+  HTTPUpload &up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    updateError = "";
+    updateRunning = updateInstalled = false;
+    celebrateStop();
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (updateError.length()) return;
+    if (!updateRunning) {
+      if (!looksLikeFirmware(up.buf, up.currentSize)) {
+        updateError = "that is not a firmware update for this light. Use the file whose name ends in -update.bin.";
+        return;
+      }
+      if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+        updateError = Update.errorString();
+        return;
+      }
+      updateRunning = true;
+      Serial.println("[update] receiving firmware");
+    }
+    if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+      updateError = Update.errorString();
+      Update.abort();
+      updateRunning = false;
+    }
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (updateError.length()) return;
+    if (!updateRunning) {
+      updateError = "no file was received.";
+    } else if (!Update.end(true)) {
+      updateError = Update.errorString();
+    } else {
+      updateInstalled = true;
+    }
+    updateRunning = false;
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    if (updateRunning) Update.abort();
+    updateRunning = false;
+    updateError = "the upload was interrupted.";
+  }
+}
+
+static void handleUpdateDone() {
+  bool ok = updateInstalled;
+  updateInstalled = false;
+  if (!ok && !updateError.length()) updateError = "no file was received.";
+  String h = FPSTR(PAGE_HEAD);
+  if (ok) {
+    h += F("<meta http-equiv=refresh content=\"25;url=/\"><p>Update installed. The light is restarting; "
+           "this page reloads in 25 seconds.</p></body></html>");
+  } else {
+    h += "<p>Update failed: " + updateError + "</p><p>The light is still running the firmware it had.</p>"
+         "<p><a href=/>Back</a></p></body></html>";
+  }
+  Serial.printf("[update] %s\n", ok ? "installed, restarting" : updateError.c_str());
+  server.send(ok ? 200 : 400, "text/html", h);
+  if (ok) {
+    delay(1000);  // let the page go out
+    ESP.restart();
   }
 }
 
@@ -157,6 +252,7 @@ void webBegin() {
     server.send(204);
   });
   server.on("/upload", HTTP_POST, redirectHome, handleUploadData);
+  server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateData);
   server.on("/delete-horn", HTTP_POST, [] {
     LittleFS.remove(HORN_PATH);
     redirectHome();

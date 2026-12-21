@@ -1,6 +1,9 @@
 # Name,   Type, SubType,  Offset,   Size
-# 4MB flash: ~1.9MB app + 2MB LittleFS (holds the horn/siren WAV).
+# 4MB flash: two 1.6MB firmware slots, so an update sent over WiFi is written
+# beside the running firmware, + 640KB LittleFS (holds the horn/siren WAV).
 nvs,      data, nvs,      0x9000,   0x5000
-factory,  app,  factory,  0x10000,  0x1E0000
-spiffs,   data, spiffs,   0x1F0000, 0x200000
+otadata,  data, ota,      0xE000,   0x2000
+app0,     app,  ota_0,    0x10000,  0x1A0000
+app1,     app,  ota_1,    0x1B0000, 0x1A0000
+spiffs,   data, spiffs,   0x350000, 0xA0000
 coredump, data, coredump, 0x3F0000, 0x10000
