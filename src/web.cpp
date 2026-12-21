@@ -75,7 +75,8 @@ static void handleRoot() {
          "<button class=sec>Reset WiFi</button></form>"
          "<script>async function u(){try{let s=await (await fetch('/status')).json();"
          "let t=s.games.map(g=>`${g.away} ${g.as} @ ${g.home} ${g.hs}  [${g.state}]`).join('\\n')||'No games today for your teams';"
-         "document.getElementById('st').textContent=t+`\\n\\nLast poll: ${s.ago}s ago ${s.err?'('+s.err+')':'OK'}`"
+         "document.getElementById('st').textContent=t+`\\n\\nLast poll: ${s.ago}s ago ${s.err?'('+s.err+')':'OK'}, took ${(s.took/1000).toFixed(1)} s`"
+         "+`\\nWiFi signal: ${s.rssi} dBm${s.rssi<-75?' (weak)':''}`"
          "+(s.mv?`\\nBattery: ${(s.mv/1000).toFixed(2)} V (${s.pct}%)${s.low?' LOW - plug in charger':''}`:'')+(s.pending?`\\nGoals queued (TV delay): ${s.pending}`:'')+(s.active?'\\n*** CELEBRATING ***':'');}catch(e){}}"
          "u();setInterval(u,3000)</script></body></html>");
   server.send(200, "text/html", h);
@@ -91,6 +92,7 @@ static void handleStatus() {
          ",\"hs\":" + g.homeScore + ",\"state\":\"" + g.state + "\"}";
   }
   j += "],\"ago\":" + String((millis() - nhlLastPollMs()) / 1000);
+  j += ",\"took\":" + String(nhlLastPollTookMs()) + ",\"rssi\":" + String(WiFi.RSSI());
   j += ",\"err\":\"" + nhlLastError() + "\"";
   j += ",\"pending\":" + String(nhlPendingGoals());
   j += ",\"mv\":" + String(batteryMillivolts()) + ",\"pct\":" + String(batteryPercent());

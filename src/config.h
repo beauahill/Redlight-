@@ -85,4 +85,9 @@
 #define AP_NAME                "GoalLight-Setup"
 #define HORN_PATH              "/horn.wav"
 
-#define NHL_SCORE_URL          "https://api-web.nhle.com/v1/score/now"
+#define NHL_HOST               "api-web.nhle.com"
+#define NHL_SCORE_PATH         "/v1/score/now"                 // every game today; finds the favorites' games
+#define NHL_GAME_PATH          "/v1/gamecenter/%lu/landing"    // one game; polled while it is on
+// The feed is served through a cache that can be up to 20 s old. 1 = ask
+// past it while a favorite's game is on (about 10 s sooner on average).
+#define NHL_SKIP_CACHE         1

@@ -13,6 +13,10 @@
 #include "settings.h"
 #include "web.h"
 
+// The NHL poll runs a TLS handshake and a JSON parse on the loop task; give it
+// more than the default 8 KB of stack.
+SET_LOOP_TASK_STACK_SIZE(12 * 1024);
+
 void setup() {
   Serial.begin(115200);
   delay(200);
