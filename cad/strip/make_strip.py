@@ -71,7 +71,9 @@ STRIPS = 6
 GAP = 2.0                 # milled gap between strips (JLCPCB's router is ~1-2 mm)
 RAIL = 5.0                # frame width
 END_GAP = 2.5             # tab tip to the end rails
-BRIDGES = (24.0, 74.0, 124.0)   # mouse-bite tab centers, from the top tip
+# Mouse-bite tab centers, from the top tip: midway between a resistor and the
+# next LED (LED_FIRST + 7.1 + k * LED_PITCH), so snapping one never bends a part.
+BRIDGES = (25.7, 72.1, 124.0)
 BRIDGE_LEN = 2.4
 BITE_DRILL = 0.5
 BITE_PITCH = 0.8
@@ -299,7 +301,7 @@ for ring in [outline.exterior] + list(outline.interiors):
 
 for i, (x, y) in enumerate(bites):
     fp = mechanical(f"MB{i + 1}", x, y)
-    n = int(BRIDGE_LEN / BITE_PITCH)
+    n = round(BRIDGE_LEN / BITE_PITCH)      # int() would drop one: 2.4 / 0.8 is 2.9999...
     for k in range(n):
         npth(fp, x, y + (k - (n - 1) / 2) * BITE_PITCH, BITE_DRILL)
 
@@ -382,6 +384,14 @@ for n in range(STRIPS):
     text("TOP", cx, body_top + 2.2, size=0.9, layer=pcbnew.B_SilkS)
     text("REDLIGHT STRIP  FOR V2 BOARD" if PLUS_ON_RIGHT else "REDLIGHT STRIP  FOR V3 BOARD",
          cx, TIP_Y + 70, size=1.0, layer=pcbnew.B_SilkS, rot=90)
+
+# --- Checks KiCad's DRC does not make -----------------------------------------------
+for by in BRIDGES:
+    for k in range(LED_COUNT):
+        led_y = LED_FIRST + k * LED_PITCH
+        for what, y, half in (("LED", led_y, 2.15), ("resistor", led_y + 4.2, 0.55)):
+            room = abs(by - y) - half - BRIDGE_LEN / 2
+            assert room > 0.8, f"the bridge at {by} is only {room:.2f} mm from {what} {k + 1}"
 
 pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 board.Save(str(OUT))

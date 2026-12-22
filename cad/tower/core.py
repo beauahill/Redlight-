@@ -40,7 +40,7 @@ SLOT_INNER = AF_OUT / 2 - 0.1
 
 # Screw boss at the PCB end. The original screw wasn't measured: 2.5 mm suits
 # an M3 thread-forming / #4 self-tapping screw; use 2.9 mm for a #6.
-BOSS_LEN = 8.0
+BOSS_LEN = 8.0             # solid all the way, for 6-8 mm of thread
 PILOT = 2.5
 
 
@@ -54,14 +54,14 @@ def hexagon(af):
 def build():
     # Z = 0 is the PCB's top face; the flange is at the top.
     body = cq.Workplane("XY").polyline(hexagon(AF_OUT)).close().extrude(BODY)
-    bore = (cq.Workplane("XY").workplane(offset=BOSS_LEN)
-            .polyline(hexagon(AF_IN)).close().extrude(BODY - BOSS_LEN))
-    # 45 deg cone from the bore down onto the boss, so it prints without support
-    # when the part is upside down on the bed.
-    cone_h = AF_IN / 2
-    cone = cq.Solid.makeCone(0.01, AF_IN / 2, cone_h, pnt=cq.Vector(0, 0, BOSS_LEN - cone_h))
+    # Above the solid boss the inside widens at 45 deg until it reaches the bore,
+    # so it prints without support when the part is upside down on the bed.
+    cone_h = AF_IN / math.sqrt(3)      # as far as the hexagon's corners
+    bore = (cq.Workplane("XY").workplane(offset=BOSS_LEN + cone_h)
+            .polyline(hexagon(AF_IN)).close().extrude(BODY - BOSS_LEN - cone_h))
+    cone = cq.Solid.makeCone(0.01, cone_h, cone_h, pnt=cq.Vector(0, 0, BOSS_LEN))
     core = body.cut(bore).cut(cq.Workplane().add(cone).intersect(
-        cq.Workplane("XY").polyline(hexagon(AF_IN)).close().extrude(BOSS_LEN)))
+        cq.Workplane("XY").polyline(hexagon(AF_IN)).close().extrude(BODY)))
     core = core.cut(cq.Workplane("XY").circle(PILOT / 2).extrude(BOSS_LEN + 1))
 
     flange = (cq.Workplane("XY").workplane(offset=BODY)

@@ -36,7 +36,10 @@ For a v3 board, set `PLUS_ON_RIGHT = False` in `make_strip.py` and rebuild.
 ## Building a fresh v2 board with these strips
 
 1. Assemble the board as drawn in `cad/pcb/out/assembly_*.png`, with the
-   TBD62083APG notch toward the XIAO. **Do not** do the cuts, the W1 wire or
+   TBD62083APG notch toward the XIAO. The drawings show a v3 board, which differs
+   from yours in two places: v2 has no CR1 (leave it out), and its + and − tab
+   pads are the other way round. These strips are made for that, so mount them
+   LEDs facing out and ignore the red and blue pads in the drawing. **Do not** do the cuts, the W1 wire or
    the chip swap from `rework.py`.
 2. **Do add W2**, the wire from the XIAO's 5V to J1 5V (`cad/pcb/out/rework_tower_side.png`).
    On v2 the 5 V feed passes through strip D2's tab pad, and that joint was
@@ -47,6 +50,10 @@ For a v3 board, set `PLUS_ON_RIGHT = False` in `make_strip.py` and rebuild.
    pads' plated holes didn't join the two sides, and solder on both sides
    gets around that.
 5. Check with **Test lights only** → Chase before closing it up.
+
+**USB:** v2 joins the XIAO's USB port straight to the light's 5 V supply. Unplug
+the wall adapter and turn the light's switch off before plugging a cable into the
+XIAO, and don't run the lights from USB. Updates over WiFi avoid the cable.
 
 ## Ordering (JLCPCB)
 
@@ -71,15 +78,16 @@ Customer" (they're in the frame). Upload `strip_bom.csv` and `strip_cpl.csv`.
   search JLCPCB's library for a red PLCC-2 3528 LED (or "3528 red") rated
   20 mA or more and pick an in-stock one. The pads take any 3.5 × 2.8 mm
   PLCC-2.
-* The resistor is listed as C8218 (200 Ω 0603). Check that the match comes up
-  as 200 Ω 0603 before ordering.
+* The resistor is C8218 (200 Ω 1 % 0603, one of JLCPCB's Basic parts, checked).
+  The match should come up as exactly that.
 * **In the placement preview, check the LED polarity.** On every strip the
   cathode (the part's marked corner or notch) must point to the **top end**,
   away from the bottom tab's pads. If JLCPCB's model shows them reversed, rotate
   the LEDs 180° there. The pads are symmetrical, so that's the whole fix.
 
 After delivery, snap the strips out and file or sand the mouse-bite nubs flush
-on their long edges.
+on their long edges. The break points sit midway between a resistor and the
+next LED, never beside one; still, bend each joint gently.
 
 ## Files
 
