@@ -77,6 +77,10 @@ wire jumpers.
 (A built **v2** board has the two tab pads swapped and is reworked to drive
 the strips from the + side instead; see `cad/pcb/README.md`.)
 
+On that reworked board the amp also needs its own power wire, from the **5V**
+pad at J1 to the amp's **VIN** hole (the end hole of its row, next to GND): the
+rework cut the trace that fed it. The diagram above shows it.
+
 ## Parts
 
 | Part | Notes |

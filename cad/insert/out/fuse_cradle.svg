@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 760" width="1320" height="760" font-family="Inter, 'DejaVu Sans', Arial, sans-serif">
+<rect width="1320" height="760" fill="#ffffff"/>
+<text x="24" y="40" font-size="26" font-weight="700" fill="#1c2321">Fuse cradle</text>
+<text x="24" y="66" font-size="15" fill="#5f6b66">A dummy cell for the fourth bay. The fuse holder snaps into it and the pack stays one block.</text>
+<text x="250.0" y="100.0" font-size="15" font-weight="700" fill="#1c2321" text-anchor="middle">Across the pack, inside the battery tube</text>
+<rect x="49.2" y="154.8" width="401.5" height="410.5" fill="#b9c2c9" stroke="#1c2321" stroke-width="1.4"/>
+<rect x="63.2" y="168.8" width="373.5" height="382.5" fill="#ffffff" stroke="#1c2321" stroke-width="1.4"/>
+<rect x="69.5" y="213.8" width="360.9" height="292.5" fill="#3a4046" fill-opacity="0.25" stroke="#1c2321" stroke-width="1.2" stroke-dasharray="5 4"/>
+<circle cx="160.0" cy="459.4" r="82.8" fill="#7fb3d5" stroke="#1c2321" stroke-width="1.4"/>
+<text x="160.0" y="463.4" font-size="12" font-weight="700" fill="#1c2321" text-anchor="middle">cell</text>
+<circle cx="160.0" cy="260.6" r="82.8" fill="#7fb3d5" stroke="#1c2321" stroke-width="1.4"/>
+<text x="160.0" y="264.6" font-size="12" font-weight="700" fill="#1c2321" text-anchor="middle">cell</text>
+<circle cx="340.0" cy="459.4" r="82.8" fill="#7fb3d5" stroke="#1c2321" stroke-width="1.4"/>
+<text x="340.0" y="463.4" font-size="12" font-weight="700" fill="#1c2321" text-anchor="middle">cell</text>
+<polygon points="386.8,294.8 421.0,260.6 420.9,259.0 420.9,257.5 420.9,256.6 420.8,255.3 420.6,252.6 420.3,250.0 419.9,247.4 419.4,244.7 418.8,242.2 418.2,239.6 417.5,237.0 416.7,234.5 415.8,232.0 414.8,229.6 413.7,227.1 412.6,224.7 411.4,222.4 410.1,220.1 408.7,217.8 407.3,215.5 405.8,213.4 404.3,211.2 402.6,209.2 400.9,207.1 399.1,205.2 397.3,203.3 395.3,201.5 393.4,199.7 391.4,198.0 389.3,196.3 387.2,194.7 385.0,193.2 384.8,193.1 384.6,192.9 384.6,207.0 384.6,221.0 384.6,221.2 384.7,221.3 385.3,222.8 385.8,224.3 386.3,225.8 386.7,227.3 387.1,228.9 387.4,230.4 387.7,232.0 388.0,233.5 388.1,235.1 388.3,236.7 388.3,238.3 388.4,239.9 388.3,241.4 388.3,243.0 388.1,244.6 388.0,246.2 387.7,247.7 387.4,249.3 387.1,250.8 386.7,252.4 386.3,253.9 385.8,255.4 385.3,256.6 385.3,256.9 384.8,258.1 384.7,258.4 384.0,259.8 383.4,261.2 382.6,262.6 381.9,264.0 381.1,265.4 380.2,266.7 379.3,268.0 378.4,269.3 377.4,270.5 376.4,271.7 375.3,272.9 374.2,274.1 373.1,275.1 371.9,276.2 370.7,277.2 369.4,278.2 368.2,279.2 366.9,280.1 365.5,280.9 364.2,281.7 362.8,282.5 361.4,283.2 360.0,283.9 358.5,284.5 357.0,285.1 355.5,285.7 354.0,286.1 352.5,286.6 351.0,286.9 349.4,287.3 347.9,287.6 346.3,287.8 344.7,288.0 343.2,288.1 341.6,288.2 340.0,288.2 338.4,288.2 336.8,288.1 335.3,288.0 333.7,287.8 332.1,287.6 330.6,287.3 329.0,286.9 327.5,286.6 326.0,286.1 324.5,285.7 323.0,285.1 321.5,284.5 320.0,283.9 318.6,283.2 317.2,282.5 315.8,281.7 314.5,280.9 313.1,280.1 311.8,279.2 310.6,278.2 309.3,277.2 308.1,276.2 306.9,275.1 305.8,274.1 304.7,272.9 303.6,271.7 302.6,270.5 301.6,269.3 300.7,268.0 299.8,266.7 298.9,265.4 298.1,264.0 297.4,262.6 296.6,261.2 296.0,259.8 295.3,258.4 295.2,258.1 294.7,256.9 294.7,256.6 294.2,255.4 293.7,253.9 293.3,252.4 292.9,250.8 292.6,249.3 292.3,247.7 292.0,246.2 291.9,244.6 291.7,243.0 291.7,241.4 291.6,239.9 291.7,238.3 291.7,236.7 291.9,235.1 292.0,233.5 292.3,232.0 292.6,230.4 292.9,228.9 293.3,227.3 293.7,225.8 294.2,224.3 294.7,222.8 295.3,221.3 295.4,221.2 295.4,221.0 295.4,207.0 295.4,192.9 295.2,193.1 295.0,193.2 292.8,194.7 290.7,196.3 288.6,198.0 286.6,199.7 284.7,201.5 282.7,203.3 280.9,205.2 279.1,207.1 277.4,209.2 275.7,211.2 274.2,213.4 272.7,215.5 271.3,217.8 269.9,220.1 268.6,222.4 267.4,224.7 266.3,227.1 265.2,229.6 264.2,232.0 263.3,234.5 262.5,237.0 261.8,239.6 261.2,242.2 260.6,244.7 260.1,247.4 259.7,250.0 259.4,252.6 259.2,255.3 259.1,256.6 259.1,257.5 259.1,259.0 259.0,260.6 293.2,294.8 327.4,329.0 340.0,329.0 352.6,329.0" fill="#f2a23c" stroke="#1c2321" stroke-width="1.4"/>
+<circle cx="340.0" cy="239.9" r="46.1" fill="#30343a" stroke="#1c2321" stroke-width="1.2"/>
+<text x="340.0" y="243.9" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">fuse</text>
+<circle cx="250.0" cy="201.2" r="15.3" fill="#d64545" stroke="#1c2321" stroke-width="1.2"/>
+<line x1="256.0" y1="181.2" x2="400.0" y2="134.8" stroke="#c2185b" stroke-width="1.4"/>
+<text x="404.0" y="138.8" font-size="13" font-weight="700" fill="#c2185b" text-anchor="start">lead, in the valley</text>
+<text x="250.0" y="364.0" font-size="12" font-weight="700" fill="#1c2321" text-anchor="middle">holders, back to back (dashed)</text>
+<text x="250.0" y="585.2" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="middle">tube 41.5 x 42.5 inside; empty holders 40.1 x 32.5</text>
+<text x="895.0" y="100.0" font-size="15" font-weight="700" fill="#1c2321" text-anchor="middle">From the open face of the holder</text>
+<rect x="662.2" y="130.0" width="465.6" height="240.0" fill="#3a4046" fill-opacity="0.25" stroke="#1c2321" stroke-width="1.2"/>
+<rect x="700.0" y="134.8" width="390.0" height="110.4" rx="6" fill="#7fb3d5" stroke="#1c2321" stroke-width="1.4"/>
+<text x="895.0" y="195.0" font-size="13" font-weight="700" fill="#1c2321" text-anchor="middle">cell</text>
+<polygon points="700.0,364.0 700.0,256.0 1090.0,256.0 1090.0,364.0" fill="#f2a23c" stroke="#1c2321" stroke-width="1.4"/>
+<rect x="757.6" y="279.2" width="274.8" height="61.5" rx="10" fill="#30343a" stroke="#1c2321" stroke-width="1.2"/>
+<text x="895.0" y="315.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">fuse holder</text>
+<path d="M757.6,310.0 Q733.6,310.0 733.6,250.0 L644.2,250.0" fill="none" stroke="#d64545" stroke-width="10.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1032.4,310.0 Q1056.4,310.0 1056.4,250.0 L1145.8,250.0" fill="none" stroke="#d64545" stroke-width="10.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="636.2" y="238.0" font-size="13" font-weight="700" fill="#c2185b" text-anchor="end">to the pack's +</text>
+<text x="636.2" y="256.0" font-size="13" font-weight="700" fill="#c2185b" text-anchor="end">joint (deep end)</text>
+<text x="1153.8" y="238.0" font-size="13" font-weight="700" fill="#c2185b" text-anchor="start">fused +, to the</text>
+<text x="1153.8" y="256.0" font-size="13" font-weight="700" fill="#c2185b" text-anchor="start">plug (door end)</text>
+<text x="895.0" y="394.0" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="middle">cradle 65 long, 18 across; fuse channel 10.75 wide, mouth 9.9</text>
+<text x="24" y="620" font-size="15" fill="#1c2321">Three cells and the fuse fill the four bays. The fuse sits entirely below the level of the cell tops.</text>
+<text x="24" y="646" font-size="15" fill="#1c2321">Leads leave through the open pockets at each end, run in the valley beside the neighbouring cell and cross the holder's end wall between the contact tabs.</text>
+<text x="24" y="672" font-size="15" fill="#1c2321">Put the pack's minus end at the door, so the fused + lead and the minus lead both end there.</text>
+<text x="24" y="698" font-size="15" fill="#1c2321">Assumed, not measured: 20 mm between bay centres; the fuse holder is fattest at or near its middle.</text>
+<text x="24" y="724" font-size="15" fill="#1c2321">Print flat side down, channel up, no supports. Printed size 65 x 18 x 15.1 mm.</text>
+</svg>

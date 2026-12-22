@@ -94,6 +94,10 @@
 <polyline points="830,770 830,732" fill="none" stroke="#d2362b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="870,690 870,648" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="870,690 870,648" fill="none" stroke="#d2362b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="878,640 1085,640 1085,436 1120,436" fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="878,640 1085,640 1085,436 1120,436" fill="none" stroke="#d2362b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1097" y="582" font-size="13" font-weight="700" fill="#d2362b" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">amp power wire: 5V pad to the</text>
+<text x="1097" y="599" font-size="13" font-weight="700" fill="#d2362b" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">amp&#x27;s VIN hole (reworked v2 board)</text>
 <text x="574" y="805" font-size="13" font-weight="700" fill="#1c2321" text-anchor="start">BAT+</text>
 <text x="574" y="845" font-size="13" font-weight="700" fill="#1c2321" text-anchor="start">BAT−</text>
 <text x="574" y="923" font-size="13" font-weight="700" fill="#1c2321" text-anchor="start">VIN +</text>
@@ -128,5 +132,6 @@
 <text x="30" y="573" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="start">Both wires go to the amp. Neither goes to ground.</text>
 <text x="30" y="598" font-size="14" font-weight="700" fill="#1c2321" text-anchor="start">Reworked v2 board</text>
 <text x="30" y="617" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="start">Wires W1 and W2 already sit on J1&#x27;s GND and 5V</text>
-<text x="30" y="634" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="start">pads. The amp also needs a wire from J1 5V to VIN.</text>
+<text x="30" y="634" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="start">pads. The amp needs its own wire from the 5V pad to</text>
+<text x="30" y="651" font-size="13" font-weight="400" fill="#5f6b66" text-anchor="start">its VIN hole (the end hole, next to GND).</text>
 </svg>

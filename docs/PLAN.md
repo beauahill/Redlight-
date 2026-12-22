@@ -95,15 +95,39 @@ Running notes on where the hardware build stands and what's decided.
   (`cad/pcb/out/rework_chip.png`); fit the amp plus a wire from J1 5V to its VIN
   hole; wire the battery side.
 
-## Button adapter (to design)
+## TEST button extender
 
-The board's three right-angle switches (TEST, VOL+, VOL−) do not line up with
-the housing's original buttons, so a 3D-printed part is needed to carry each
-button press to its switch. Not designed yet. The housing's buttons push in
-line with the switch plungers (toward the board's edge); only the alignment is
-off, so the part is an offset pusher, not a lever. Still needed: for each
-button the offset from its push point to the switch plunger (sideways, height,
-and gap), plus the button's travel.
+VOL+ and VOL− line up with the housing's buttons and work. The TEST switch
+(SW1) plunger sits 3.5 mm further out along the button's flange than the
+button's bump, and 1.5 mm further away. `cad/button/test_button_extender.py`
+makes a small cap that is glued to the back of the button (peg in its 3.15 mm
+centre hole, slot over the old bump) and puts a flat pad in the right place; it
+prints pad-face down with no supports. Not yet printed or tried. A complete
+replacement button is possible too, but needs the shaft and flange measured. Once it is confirmed, move SW1
+in `cad/pcb/make_pcb.py` (`BUTTONS["TEST"]`) so a v3 board needs no extender.
+
+### Replacement TEST button
+
+`cad/button/test_button.py` builds a complete replacement button from the
+original's measurements, with the longer, further-out bump built in. It prints
+bump-face down with supports under the flange. Not yet printed or tried.
+
+Measured on the original:
+
+* Shaft 5.8–5.9 mm diameter, 19.92 mm long from the flange to the tip, with a
+  3.15 mm hole 17.2 mm deep in its back (the replacement is solid).
+* Oblong flange 5.5 × 17.9 mm, 2.5 mm thick, with a round part 9 mm across at
+  the shaft (given as 2.7 mm high).
+* Bump on the back of the flange: 4.2 mm diameter, 1.8 mm high, 6.9 mm from the
+  centre.
+* Alignment rib on the side opposite the bump: 7.5 long from the flange, 2 wide,
+  1.4 proud.
+* Three small ribs at 90° rising 1.5 mm up the shaft; the one on the bump side
+  slopes out 3.75 mm along the flange.
+
+Assumed in the model, not measured: the 9 mm round part is the same thickness
+as the rest of the flange, the small ribs are 1 mm wide and the two side ones
+stand 1 mm proud, and the tip is flat with a 0.5 mm chamfer.
 
 ## PCB v3
 
