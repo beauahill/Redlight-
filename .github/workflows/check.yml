@@ -12,6 +12,10 @@ permissions:
 jobs:
   firmware:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [xiao_c6, esp32c6, esp32c3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,22 +24,32 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: platformio-${{ hashFiles('platformio.ini') }}
+          key: platformio-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
       - run: pip install platformio==6.2.0
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Build
-        run: pio run -e xiao_c6 -e esp32c6 -e esp32c3
-      - name: Test
-        run: tools/run_tests.sh
+        run: pio run -e ${{ matrix.env }}
       - name: Name the files the way firmware/ does
+        if: matrix.env == 'xiao_c6'
         run: |
           mkdir out
           cp .pio/build/xiao_c6/firmware.bin out/redlight-xiao-c6-update.bin
           cp .pio/build/xiao_c6/firmware.factory.bin out/redlight-xiao-c6-full-0x0.bin
       - uses: actions/upload-artifact@v4
+        if: matrix.env == 'xiao_c6'
         with:
           name: redlight-xiao-c6
           path: out/
+
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Test
+        run: |
+          version="$(sed -n 's/.*ArduinoJson @ \([0-9.]*\).*/\1/p' platformio.ini | head -1)"
+          git clone -q --depth 1 --branch "v$version" https://github.com/bblanchon/ArduinoJson.git "$RUNNER_TEMP/json"
+          ARDUINOJSON="$RUNNER_TEMP/json/src" tools/run_tests.sh
 
   housing:
     runs-on: ubuntu-24.04
