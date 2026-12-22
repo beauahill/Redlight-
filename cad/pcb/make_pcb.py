@@ -299,7 +299,7 @@ XIAO_NETS = {
     "D7": "/LIGHT1", "D1": "/LIGHT2", "D6": "/LIGHT3",
     "D10": "/LIGHT4", "D4": "/LIGHT5", "D5": "/LIGHT6",
     "D8": "/I2S_BCLK", "D9": "/I2S_LRC", "D3": "/I2S_DIN",
-    "D0": "/BUTTONS", "D2": "/VSENSE", "5V": "+5V", "GND": "GND", "3V3": "+3V3",
+    "D0": "/BUTTONS", "D2": "/VSENSE", "5V": "/XIAO_5V", "GND": "GND", "3V3": "+3V3",
 }
 
 
@@ -352,6 +352,14 @@ def xiao(x, y, bottom=False):
 
 
 xiao(0, 36)
+
+# --- Schottky diode between the 5 V rail and the XIAO's 5V pin ----------------------
+# That pin is wired straight to the USB port. Without the diode, a USB cable
+# plugged in with the light switched off would power the whole tower and the
+# charge module's output from the computer. Cathode (band) at the USB end.
+cr1 = place("Diode_THT", "D_DO-41_SOD81_P10.16mm_Horizontal", "CR1", "1N5817", 12.5, 43.62,
+            rot=-90, bottom=False)
+connect(cr1, {"1": "/XIAO_5V", "2": "+5V"})
 
 # --- LED driver: TBD62083APG (ULN2803A pinout) in a DIP-18 socket ----------------
 u2 = place("Package_DIP", "DIP-18_W7.62mm_Socket", "U2", "TBD62083APG", 23.4, 10.16, bottom=False)
@@ -438,8 +446,9 @@ connect(j2, {"1": "/BUTTONS", "2": "GND"})
 # --- 5 V distribution, routed by hand --------------------------------------------
 # On v2 the autorouter ran the board's whole 5 V supply through two strip-tab
 # pads. Here every 5 V connection is laid out explicitly, so the autorouter
-# has nothing left to do on this net: the ring is fed from the XIAO and from
-# J1/C1/C2 by its own tracks, and nothing passes through a tab pad.
+# has nothing left to do on this net: J1 feeds C1, C2, the driver and the ring,
+# the ring feeds the amp and (through CR1) the XIAO, and nothing passes through
+# a tab pad.
 _vin_x = polar(RING_R, FEED_VIN)[0]
 track((24.0, -34.0), (24.0, -22.0), pcbnew.B_Cu, 0.8, "+5V")            # J1 5V -> C1 +
 track((24.0, -22.0), (27.0, -19.0), pcbnew.F_Cu, 0.8, "+5V")            # C1 + -> C2
@@ -449,8 +458,9 @@ track((29.52, -11.48), (29.52, -10.16), pcbnew.F_Cu, 0.8, "+5V")
 track((29.52, -10.16), (31.02, -10.16), pcbnew.F_Cu, 0.8, "+5V")
 track((27.0, -14.0), (17.0, -14.0), pcbnew.B_Cu, 0.8, "+5V")            # C2 -> ring
 track((17.0, -14.0), polar(RING_R, FEED_C2), pcbnew.B_Cu, 0.8, "+5V")
-track((7.62, 43.62), (4.39, 40.39), pcbnew.B_Cu, 0.8, "+5V")            # XIAO 5V -> ring
-track((4.39, 40.39), (4.39, 15.0), pcbnew.B_Cu, 0.8, "+5V")
+track((7.62, 43.62), (12.5, 43.62), pcbnew.B_Cu, 0.8, "/XIAO_5V")       # XIAO 5V -> CR1
+track((12.5, 33.46), (12.5, 23.11), pcbnew.B_Cu, 0.8, "+5V")            # CR1 -> ring, clear of the antenna
+track((12.5, 23.11), (4.39, 15.0), pcbnew.B_Cu, 0.8, "+5V")
 track((4.39, 15.0), polar(RING_R, FEED_XIAO), pcbnew.B_Cu, 0.8, "+5V")
 track(polar(RING_R, FEED_VIN), (_vin_x, -30.08), pcbnew.B_Cu, 0.8, "+5V")   # ring -> amp VIN
 track((_vin_x, -30.08), (-8.76, -34.45), pcbnew.B_Cu, 0.8, "+5V")

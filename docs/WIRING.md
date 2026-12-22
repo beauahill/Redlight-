@@ -90,6 +90,7 @@ rework cut the trace that fed it. The diagram above shows it.
 | DIP-18 socket | so the driver chip can be swapped |
 | MAX98357A I2S amp breakout | ~3 W into 4 Ω at 5 V, a match for the original 4 Ω 3 W speaker |
 | 220 µF 10 V electrolytic, 100 nF ceramic | C1 and C2, across 5 V |
+| 1N5817 Schottky diode | CR1, v3 board only: band toward the XIAO |
 | DFRobot DFR0446 charge/boost module | see **Power** above |
 | 4× 18650 in two 2-cell holders, 3 A fuse | holders wired in parallel |
 | 2× 100 kΩ resistors | battery gauge divider |
@@ -161,5 +162,11 @@ build_flags = ${env.build_flags} '-D LIGHT_PINS=23,22,18,16,1,17'
 
 * Power the XIAO from the module's 5 V output via its **5V pin**, not 3V3,
   and leave the XIAO's own BAT pads unconnected.
+* **On a v2 board, unplug the wall adapter and turn the slide switch off before
+  plugging a USB cable into the XIAO, and don't run the lights or horn from USB.**
+  The 5V pin is joined straight to the USB port, so the computer would otherwise
+  be connected to the light's own 5 V supply, or have to power the whole tower.
+  The v3 board has a diode (CR1) that prevents both. For everyday updates, use
+  WiFi and skip the cable.
 * Use **Test lights only** on the web page with the **Chase** pattern at
   ~20 RPM to check the order of each light.

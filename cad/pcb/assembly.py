@@ -318,6 +318,17 @@ def draw_tower_part(v, fp):
         v.poly(box(a, b, 1.25, -0.9), COL["cap"])
         draw_pads(v, fp)
         v.text((min(a[0], b[0]) - 1.6, a[1]), "C2  100 nF", 13, COL["ink"], 700, anchor="end")
+    elif ref == "CR1":
+        k, a = fp.pad("1"), fp.pad("2")
+        v.line(k, a, COL["ink"], 2.5)
+        c = mid(k, a)
+        d = math.hypot(a[0] - k[0], a[1] - k[1])
+        u = ((k[0] - a[0]) / d, (k[1] - a[1]) / d)               # toward the cathode
+        v.poly(box((c[0] - u[0] * 2.6, c[1] - u[1] * 2.6), (c[0] + u[0] * 2.6, c[1] + u[1] * 2.6), 1.35), COL["ic"])
+        v.poly(box((c[0] + u[0] * 1.4, c[1] + u[1] * 1.4), (c[0] + u[0] * 2.1, c[1] + u[1] * 2.1), 1.35), "#ffffff")
+        draw_pads(v, fp)
+        v.text((c[0] + 2.0, c[1] - 0.8), "CR1  1N5817", 13, COL["ink"], 700, anchor="start")
+        v.text((c[0] + 2.0, c[1] + 0.8), "band this way ↑", 12, COL["ink"], 600, anchor="start")
     elif ref == "U2":
         p1, p9, p18 = fp.pad("1"), fp.pad("9"), fp.pad("18")
         row = (p9[0] - p1[0], p9[1] - p1[1])
@@ -480,6 +491,9 @@ TOWER_ROWS = [
         "10 kΩ: brown, black, orange  (5 band: brown, black, black, red)",
         "2.2 kΩ: red, red, red  (5 band: red, red, black, brown)",
         "6.8 kΩ: blue, grey, red  (5 band: blue, grey, black, brown)"]),
+    (COL["ic"], "CR1: 1N5817 Schottky diode", [
+        "Direction matters: band toward the XIAO's USB end.",
+        "Backwards, the XIAO gets no power from the board."]),
     (COL["cap"], "C2: 100 nF ceramic", ["Fits either way round."]),
     (COL["socket"], "U2: DIP-18 socket, then TBD62083APG", [
         "Notch on the socket and on the chip toward the XIAO end.",

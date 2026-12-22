@@ -135,6 +135,32 @@ stand 1 mm proud, and the tip is flat with a 0.5 mm chamfer.
 never passes through a tab pad, sturdier tab pads. DRC clean; not yet
 fabricated. The built board is a reworked v2 (see above and `cad/pcb/README.md`).
 
+A Schottky diode (CR1) now feeds the XIAO, so a USB cable can't power the whole
+light. SW1 stays where it was until the extender or the long plunger is confirmed.
+
+## Design review and fixes
+
+Everything in the repo was reviewed, and what it turned up was fixed. The choices
+worth remembering:
+
+* **Firmware:** score polling and joining WiFi have their own tasks, so a slow
+  network can't hold up a button. (Before, a tap on TEST during a stalled poll could
+  count as a 10 s hold and erase the WiFi details.) Saving settings no longer resets
+  the goal tracking; only a change of teams touches it, and only for those teams.
+* **Password** for updates over WiFi and the WiFi reset, off until one is set.
+  Holding TEST for 10 s clears it: whoever can hold the light owns it.
+* **Three flashes a second at most** (`MIN_FLASH_MS`), checked by
+  `tools/test_tower.cpp` for every pattern. Maximum speed is 165 RPM.
+* **Each light has its own name**, for the four replicas on one network.
+* **Goals waved off during the TV delay still play.** Left that way on purpose: the
+  feed can flicker, and a missed goal is worse than a false one.
+* **Checks:** `tools/run_tests.sh` (firmware) and `cad/housing/fit_check.py`
+  (housing) run on GitHub for every push (`.github/workflows/check.yml`).
+* None of the fixes has been tried on a real light yet.
+
+Ideas for later: quiet hours, switching off at low battery, a win celebration, all
+the lights in the house going off together.
+
 ## Battery insert — `cad/insert/`
 
 * `RedLight_Insert_rev04.step`: the user's SolidWorks insert (reference, unchanged).
@@ -180,23 +206,27 @@ Four more lights built from scratch around the spare **v2** boards: new LED
 strips, a printed tower core, a printed housing base and a dome printed in
 translucent red PETG. No original branding.
 
-* **LED strips:** done, ready to order: `cad/strip/` (see its README). They're
+* **LED strips:** done, ready to order: `cad/strip/` (see its README). The first
+  version of the panel had its break-off points beside LEDs and one hole short;
+  **use the files from the review below or later.** They're
   made as a 6-up JLCPCB panel, one panel per light; order 5 panels (30 strips). "+"
   is placed to match the v2 board, so the fresh boards need only the W2 wire,
   not the polarity rework, and take the stock TBD62083APG.
-* **Tower core:** done, ready to print: `cad/tower/`. Flange diameter and
-  screw size still assumed.
+* **Tower core:** done, ready to print: `cad/tower/`. The boss is now solid for
+  its full 8 mm. Flange diameter and screw size still assumed.
 * **Housing, globe, speaker cup, buttons:** first version done: `cad/housing/`
   (see its README). Two PETG halves with the cage built in, printed upright on
   the H2S; the globe in translucent red PETG; a bow-tie button (VOL+ / TEST /
   VOL−) whose plungers line up with the board's switches; seam lugs for M3
-  screws and heat-set inserts; barrel jack in the back; takes the rev07
-  battery insert unchanged. `fit_check.py` finds no collisions. Not printed yet:
-  print one set and check the fit before printing four.
+  screws and heat-set inserts; barrel jack and USB opening in the back; sound
+  slots under the collar; takes the rev07 battery insert unchanged (it goes in
+  before the halves are closed). `fit_check.py` passes. Not printed yet: print one
+  set and check the fit before printing four.
 * **Per light, also buy:** XIAO ESP32-C6, TBD62083APG + DIP-18 socket,
   MAX98357A, 4 Ω 3 W speaker, DFR0446, 4 × 18650 + two 2-cell holders, 3 A
   fuse, passives per `docs/WIRING.md`, 5 V 2 A adapter, barrel jack, slide
-  switch, M3 × 10 screw for the core.
+  switch, M3 × 10 screw for the core, 10 × M3 × 8 screws and heat-set inserts,
+  four 10 mm rubber feet.
 
 How the original is built (from photos):
 

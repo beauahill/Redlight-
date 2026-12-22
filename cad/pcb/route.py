@@ -20,7 +20,7 @@ WORK = HERE / "build"
 FAB = HERE / "fab"
 JAR = os.environ.get("FREEROUTING_JAR", str(HERE / "freerouting.jar"))
 
-POWER = ["+5V", "GND"]
+POWER = ["+5V", "GND", "/XIAO_5V"]
 LED = [f"/OUT{i}" for i in range(1, 7)] + [f'"/STRIP{i}-"' for i in range(1, 7)]
 
 

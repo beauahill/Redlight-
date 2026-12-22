@@ -26,15 +26,22 @@ only the angled TEST switch (~4 mm) and solder pads for wires.
   J1/C1/C2 by its own tracks.
 * **Sturdier tab pads.** 1.8 mm deep with a 0.8 mm plated hole (was 1.6 / 0.5),
   and each "+" pad reaches the ring on both layers through a second via.
+* **USB can't back-feed the light.** A Schottky diode (CR1) feeds the XIAO's 5V
+  pin from the 5 V rail. That pin is wired straight to the USB port, so on v2 a
+  cable plugged in with the light switched off powers the whole tower and the
+  charge module's output from the computer.
 * Strip numbers D1–D6 are printed beside their jumpers, and the tower side says
   "SWITCHES ON OTHER SIDE".
 
 Checked: KiCad DRC reports 0 unconnected and 0 errors, and a separate script
 check confirms the polarity, that every net is joined by copper, and that the
-5 V net stays connected with the six tab pads ignored. Parts, placement and the
-firmware pin map are unchanged, so the BOM and assembly drawings below apply.
-The fit model in `out/` was not regenerated; the outline, slots and part
-positions are the same apart from the jumpers moving out 0.2 mm.
+5 V net stays connected with the six tab pads ignored. The firmware pin map is
+unchanged. The BOM, the assembly drawings and the fit model below are for v3; for
+a v2 board, leave out CR1.
+
+SW1 (TEST) has not moved: on the built light its plunger ended up short of the
+button, but whether the switch should move, and which way, is only settled once
+the extender or the longer plunger has been tried (see `docs/PLAN.md`).
 
 **v2 (the board that was built).** Kept in `v2/redlight_v2.kicad_pcb`. Two faults:
 
@@ -103,6 +110,7 @@ at their defaults.
 | R1–R6 | wire jumpers (0 Ω) | each strip has its own 20 Ω resistor ("200"). Use a clipped lead; the pads take a 1/4 W axial resistor if you ever want to dim a strip |
 | R7, R8 | 100 kΩ 1/4 W axial | battery gauge divider |
 | C1 | 220 µF 10 V electrolytic, 6.3 mm dia, 2.5 mm pitch, up to 6.3 × 11 mm | e.g. Rubycon 10YXS220MEFC6.3X11 (Digi-Key 1189-10YXS220MEFC6.3X11-ND). Sits inside the glass neck, so 12.5 mm tall is fine. Watch polarity |
+| CR1 | 1N5817 Schottky diode, DO-41 | v3 only. Band toward the XIAO's USB end |
 | C2 | 100 nF (0.1 µF) ceramic, 50 V, 5.08 mm pitch | e.g. KEMET C322C104K5R5TA. The C320C104K5R5TA (Digi-Key 399-4264-ND) also works with its 2.54 mm leads spread slightly |
 | J1 | solder pads, 3-way (speaker side) | 5V / GND / VBAT wires from the UPS module + cells |
 | J2 | solder pads, 2-way (speaker side) | optional external TEST button |
