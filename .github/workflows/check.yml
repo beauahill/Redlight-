@@ -1,0 +1,50 @@
+name: Check
+
+# Builds the firmware for every board and runs the PC tests on every push, so the
+# code always builds and the files in firmware/ can be replaced by this run's.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Build
+        run: pio run -e xiao_c6 -e esp32c6 -e esp32c3
+      - name: Test
+        run: tools/run_tests.sh
+      - name: Name the files the way firmware/ does
+        run: |
+          mkdir out
+          cp .pio/build/xiao_c6/firmware.bin out/redlight-xiao-c6-update.bin
+          cp .pio/build/xiao_c6/firmware.factory.bin out/redlight-xiao-c6-full-0x0.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redlight-xiao-c6
+          path: out/
+
+  housing:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y libgl1 libxrender1
+      - run: pip install cadquery==2.8.0 shapely==2.2.0
+      - name: Fit check
+        run: python3 cad/housing/fit_check.py

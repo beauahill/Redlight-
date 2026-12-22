@@ -17,5 +17,6 @@ extern const char *const PATTERN_NAMES[PATTERN_COUNT];
 void towerBegin();
 void towerRun(uint32_t durationMs);   // start (or extend) the animation
 void towerStop();
+void towerFlash(uint8_t times);       // flash everything, then return (about 0.4 s each)
 bool towerActive();
 uint8_t towerLightCount();

@@ -34,8 +34,8 @@ static void allOff() {
 }
 
 static void frame(uint32_t t) {
-  uint8_t rpm = settings.rpm ? settings.rpm : 1;
-  uint32_t revMs = 60000UL / rpm;
+  uint32_t revMs = 60000UL / (settings.rpm ? settings.rpm : 1);
+  if (revMs < MIN_FLASH_MS) revMs = MIN_FLASH_MS;   // every light flashes once per turn
   float phase = (float)(t % revMs) / revMs;   // 0..1 around the ring
 
   switch (settings.pattern) {
@@ -67,7 +67,7 @@ static void frame(uint32_t t) {
     }
     case PATTERN_STROBE: {
       // Short bursts: on for the first 25% of each flash period.
-      uint32_t periodMs = revMs / 2;
+      uint32_t periodMs = revMs / 2 < MIN_FLASH_MS ? MIN_FLASH_MS : revMs / 2;
       bool on = (t % periodMs) < periodMs / 4;
       for (uint8_t i = 0; i < COUNT; i++) setLevel(i, on);
       break;
@@ -113,5 +113,16 @@ void towerRun(uint32_t durationMs) {
 }
 
 void towerStop() { running = false; }
+
+void towerFlash(uint8_t times) {
+  towerStop();
+  vTaskDelay(pdMS_TO_TICKS(30));   // the animation task turns its lights off first
+  for (uint8_t n = 0; n < times; n++) {
+    for (uint8_t i = 0; i < COUNT; i++) setLevel(i, 1);
+    vTaskDelay(pdMS_TO_TICKS(150));
+    allOff();
+    vTaskDelay(pdMS_TO_TICKS(250));
+  }
+}
 bool towerActive() { return running; }
 uint8_t towerLightCount() { return COUNT; }

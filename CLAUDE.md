@@ -15,3 +15,6 @@ Standing facts about this project and workshop. Read before designing anything.
 * CAD is Python: KiCad 7 `pcbnew` for boards, CadQuery for printed parts.
   `cad/housing/fit_check.py` checks the whole light for collisions; run it
   after changing any part.
+* Firmware: run `tools/run_tests.sh` after any change in `src/`, and rebuild both
+  images in `firmware/` (they are committed). Keep every light pattern at three
+  flashes a second or fewer.

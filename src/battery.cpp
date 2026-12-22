@@ -15,6 +15,10 @@ void batteryLoop() {
   uint32_t sum = 0;
   for (int i = 0; i < 16; i++) sum += analogReadMilliVolts(PIN_VBAT);
   uint16_t now = (uint16_t)(sum / 16 * VBAT_DIVIDER);
+  if (now < VBAT_PRESENT_MV) {
+    mv = 0;  // running from a wall adapter, with nothing wired to VBAT
+    return;
+  }
   mv = mv ? (mv * 3 + now) / 4 : now;  // smooth out speaker/LED load dips
 }
 

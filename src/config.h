@@ -68,6 +68,7 @@
 #define VBAT_DIVIDER 2.0f
 #endif
 #define VBAT_LOW_MV  3400   // web page warns below this
+#define VBAT_PRESENT_MV 2500  // below this there is no battery on the pin, only noise
 
 // ---------------------------------------------------------------------------
 // Defaults (all editable later from the web page, stored in flash)
@@ -79,10 +80,17 @@
 #define DEFAULT_LIVE_POLL_S    5       // poll rate while a favorite is playing
 #define DEFAULT_PATTERN        0       // see LightPattern in tower.h
 #define DEFAULT_RPM            90      // revolutions per minute of the spin
+#define MAX_RPM                165     // a turn takes just over MIN_FLASH_MS
+// Shortest time from one flash to the next: no more than 3 flashes a second,
+// the usual limit for people with photosensitive epilepsy (red is the worst color).
+#define MIN_FLASH_MS           360     // with room for the trail Spin starts with
 #define DEFAULT_BRIGHTNESS     80      // max PWM %, keeps the strips' 20 ohm resistors cool
 
-#define HOSTNAME               "goallight"   // http://goallight.local
-#define AP_NAME                "GoalLight-Setup"
+#define HOSTNAME               "goallight"   // name until it is changed: http://goallight.local
+#define AP_NAME                "GoalLight-Setup"   // plus the last 4 digits of the WiFi address
+#define ADMIN_USER             "admin"       // user name that goes with the light's password
+#define MIN_PASSWORD_LEN       8
+#define WIFI_HOLD_MS           10000   // hold TEST this long to forget WiFi
 #define HORN_PATH              "/horn.wav"
 
 #define NHL_HOST               "api-web.nhle.com"

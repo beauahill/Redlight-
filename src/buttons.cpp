@@ -1,9 +1,10 @@
 #include "buttons.h"
 #include <Arduino.h>
-#include <WiFiManager.h>
 #include "celebrate.h"
 #include "config.h"
 #include "settings.h"
+#include "tower.h"
+#include "wifi_link.h"
 
 enum Button { BTN_NONE, BTN_TEST, BTN_VOL_UP, BTN_VOL_DOWN };
 
@@ -34,32 +35,43 @@ void buttonsBegin() {
 
 void buttonsLoop() {
   static Button stable = BTN_NONE, last = BTN_NONE;
-  static uint32_t changedAt = 0, pressedAt = 0;
+  static uint32_t changedAt = 0, lastLoop = 0, heldMs = 0;
+
+  uint32_t t = millis();
+  uint32_t gap = t - lastLoop;
+  lastLoop = t;
 
   Button now = readRaw();
   if (now != last) {
     last = now;
-    changedAt = millis();
+    changedAt = t;
     return;
   }
-  if (now == stable || millis() - changedAt < 30) return;  // debounce
+
+  if (now == stable) {
+    // Only count time the button was actually seen held. If something kept this
+    // loop away for a while, the button may have been let go in between, and
+    // forgetting the WiFi details must never come from a tap.
+    if (stable == BTN_TEST && heldMs < WIFI_HOLD_MS) {
+      heldMs += gap < 50 ? gap : 50;
+      if (heldMs >= WIFI_HOLD_MS) {
+        celebrateStop();
+        towerFlash(3);
+        wifiForget();
+      }
+    }
+    return;
+  }
+  if (t - changedAt < 30) return;  // debounce
 
   Button released = stable;
+  bool wasTap = heldMs < WIFI_HOLD_MS;
   stable = now;
-  if (stable != BTN_NONE) {
-    pressedAt = millis();
-    if (stable == BTN_VOL_UP) changeVolume(VOLUME_STEP);
-    if (stable == BTN_VOL_DOWN) changeVolume(-VOLUME_STEP);
-    return;
-  }
-
-  if (released == BTN_TEST) {
-    if (millis() - pressedAt > 10000) {
-      Serial.println("[btn] resetting WiFi");
-      WiFiManager wm;
-      wm.resetSettings();
-      ESP.restart();
-    } else if (celebrateActive()) {
+  heldMs = 0;
+  if (stable == BTN_VOL_UP) changeVolume(VOLUME_STEP);
+  if (stable == BTN_VOL_DOWN) changeVolume(-VOLUME_STEP);
+  if (stable == BTN_NONE && released == BTN_TEST && wasTap) {
+    if (celebrateActive()) {
       celebrateStop();
     } else {
       celebrateStart("button test");

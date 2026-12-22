@@ -5,6 +5,7 @@
 #include "config.h"
 #include "settings.h"
 #include "tower.h"
+#include "wav.h"
 
 static I2SClass i2s;
 static TaskHandle_t audioTask = nullptr;
@@ -46,44 +47,16 @@ static bool playWav(const char *path) {
   File f = LittleFS.open(path, "r");
   if (!f) return false;
 
-  uint8_t hdr[12];
-  if (f.read(hdr, 12) != 12 || memcmp(hdr, "RIFF", 4) || memcmp(hdr + 8, "WAVE", 4)) {
-    Serial.println("[audio] not a WAV file");
+  Wav w;
+  const char *problem = readWavHeader(f, w);
+  if (problem) {
+    Serial.printf("[audio] can't play %s: %s\n", path, problem);
     return false;
   }
-
-  uint16_t format = 0, channels = 0, bits = 0, blockBytes = 0;
-  uint32_t rate = 0, dataLen = 0;
-  while (f.available()) {
-    uint8_t ch[8];
-    if (f.read(ch, 8) != 8) break;
-    uint32_t len = ch[4] | (ch[5] << 8) | (ch[6] << 16) | ((uint32_t)ch[7] << 24);
-    if (!memcmp(ch, "fmt ", 4) && len >= 16) {
-      uint8_t fmt[16];
-      f.read(fmt, 16);
-      format = fmt[0] | (fmt[1] << 8);
-      channels = fmt[2] | (fmt[3] << 8);
-      rate = fmt[4] | (fmt[5] << 8) | (fmt[6] << 16) | ((uint32_t)fmt[7] << 24);
-      blockBytes = fmt[12] | (fmt[13] << 8);
-      bits = fmt[14] | (fmt[15] << 8);
-      f.seek(len - 16 + (len & 1), SeekCur);
-    } else if (!memcmp(ch, "data", 4)) {
-      dataLen = len;
-      break;
-    } else {
-      f.seek(len + (len & 1), SeekCur);
-    }
-  }
-
-  const uint16_t WAV_PCM = 1, WAV_IMA_ADPCM = 0x11;
-  bool adpcm = format == WAV_IMA_ADPCM;
-  bool known = adpcm ? bits == 4 && blockBytes >= 4 * channels && blockBytes <= 4096
-                     : format == WAV_PCM && bits == 16;
-  if (!known || channels < 1 || channels > 2 || !rate || !dataLen) {
-    Serial.printf("[audio] unsupported WAV (format %u, %u ch, %u bit, %lu Hz); use 16-bit PCM or IMA ADPCM\n",
-                  format, channels, bits, rate);
-    return false;
-  }
+  const bool adpcm = w.adpcm();
+  const uint16_t channels = w.channels, blockBytes = w.blockBytes;
+  const uint32_t rate = w.rate;
+  uint32_t dataLen = w.dataLen;
 
   // ADPCM comes in blocks that each decode on their own.
   uint8_t *block = nullptr;
@@ -214,4 +187,17 @@ void celebrateStop() {
 
 bool celebrateActive() { return towerActive() || audioPlaying; }
 
+void celebrateStopAndWait() {
+  celebrateStop();
+  for (int i = 0; i < 200 && audioPlaying; i++) delay(10);
+}
+
 bool hornFilePresent() { return LittleFS.exists(HORN_PATH); }
+
+String hornProblem() {
+  File f = LittleFS.open(HORN_PATH, "r");
+  if (!f) return "it was not stored";
+  Wav w;
+  const char *problem = readWavHeader(f, w);
+  return problem ? problem : "";
+}

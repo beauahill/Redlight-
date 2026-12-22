@@ -3,8 +3,9 @@
 Firmware to bring a dead light-tower goal light (like the Bud Light Red Light)
 back to life with a **Seeed XIAO ESP32-C6**. When one of your favorite NHL
 teams scores, it fires the tower's lights in sequence to make the rotating
-strobe and plays a horn/siren through the original speaker. It runs off a **wall power supply** instead of
-batteries, and there's no phone app: everything is set up from a web page the
+strobe and plays a horn/siren through the original speaker. It runs on four
+18650 cells that charge through the light's own power jack, so it works plugged
+in or not, and there's no phone app: everything is set up from a web page the
 light serves itself.
 
 * Polls the public NHL score feed (`api-web.nhle.com`): the game's own small
@@ -21,11 +22,14 @@ light serves itself.
   before power-up are ignored
 * Light patterns: **Lighthouse** (default: a narrow beam sweeps around the
   tower, one bank flashing after another), **Spin** (softer, with a fading
-  tail), **Chase**, **Strobe**, **Alternate**, with adjustable speed and brightness
+  tail), **Chase**, **Strobe**, **Alternate**, with adjustable speed and brightness.
+  Every pattern stays at three flashes a second or fewer, the usual limit for
+  people with photosensitive epilepsy
 
   ![Lighthouse pattern](docs/lighthouse_pattern.png)
-* The housing's original buttons: TEST to test/stop (hold 10 s to reset
-  WiFi), VOL+ / VOL- to change the volume
+* The housing's original buttons: TEST to test/stop, VOL+ / VOL- to change the
+  volume. They work with or without WiFi
+* Several lights on one network: give each its own name
 
 Hardware and wiring: **[docs/WIRING.md](docs/WIRING.md)**
 
@@ -49,10 +53,16 @@ plugging it in.
 Once the light is on your network, later firmware goes in from its web page:
 
 1. Download `firmware/redlight-xiao-c6-update.bin`.
-2. Open **http://goallight.local**, and under **Firmware** choose that file and
-   press **Install update**.
+2. Open the light's page (**http://goallight.local** unless you renamed it) and
+   press **Install an update**. Sign in as `admin` with the light's password,
+   choose the file and press **Install update**.
 3. Leave the light switched on. After about a minute it restarts, and the
    page's **Installed build** line shows the new build date.
+
+The password is one you choose, under **Password** at the bottom of the page.
+Until there is one, updates over WiFi are off, so nobody else on your network
+can put their own firmware on the light. Firmware from before passwords existed
+doesn't ask for one.
 
 WiFi details, settings and the horn are kept. The update is written beside the
 running firmware and only takes over once it has arrived whole. If the new
@@ -66,8 +76,9 @@ slot, where a file written to `0x10000` would not be used.
 A board last flashed before WiFi updates existed has the old storage layout.
 Its page says so under **Firmware**; flash the full image once over USB.
 
-The images are rebuilt by hand, so they can lag behind the source; build with
-PlatformIO (below) after changing any code.
+The images are rebuilt by hand, so they can lag behind the source. Every push
+also builds them on GitHub: under **Actions**, open the newest **Check** run and
+download `redlight-xiao-c6`. Or build with PlatformIO (below).
 
 ## Build & flash
 
@@ -81,17 +92,37 @@ pio device monitor               # serial log
 
 If upload won't start, hold **BOOT** while plugging in USB.
 
+The platform and both libraries are pinned to exact versions in
+`platformio.ini`, so the same source always gives the same firmware.
+
+`tools/run_tests.sh` runs the PC tests: goal tracking against scripted games,
+the buttons, the web page's passwords and uploads, the flash rate of every
+pattern, the HTTP reader and the horn decoder. It needs `g++`, `ffmpeg` and one
+finished build (for the ArduinoJson library).
+
 The build uses USB-CDC for `Serial` (right for XIAO boards). On a board whose
 USB goes through a UART chip, remove `-D ARDUINO_USB_CDC_ON_BOOT=1` to see logs.
 
 ## First-time setup
 
-1. Power it up. It creates a WiFi network called **`GoalLight-Setup`**.
+1. Power it up. It creates a WiFi network called **`GoalLight-Setup-`** and four
+   characters that differ from light to light.
 2. Join it from your phone. A captive portal opens (if not, browse to
-   `192.168.4.1`). Choose your home WiFi and enter the password.
-3. It reboots and joins your network. Open **http://goallight.local**
-   (or the IP printed on the serial monitor / shown in your router).
+   `192.168.4.1`). Choose your home WiFi and enter its password. If you have more
+   than one light, also give this one its own name there, such as `garage`.
+3. It joins your network. Open **http://goallight.local**, or the name you
+   gave it (or the IP printed on the serial monitor / shown in your router).
 4. Tick your teams, set the TV delay, and hit **Save**. Press **Test goal**.
+5. Set a **Password** at the bottom of the page. Updates over WiFi and the WiFi
+   reset ask for it.
+
+**If the WiFi is down**, TEST, the volume buttons, the lights and the horn still
+work. The light keeps trying the network it knows for two minutes, then opens
+its setup network for three, and goes on taking turns until it is connected.
+
+**To start over** (new router, forgotten password), hold **TEST** for 10 seconds.
+All the lights flash three times, and the light forgets the WiFi details and the
+password. Teams, settings and the horn stay.
 
 ## The horn sound
 
@@ -108,7 +139,8 @@ The script writes a mono **IMA ADPCM** WAV, a compressed format a quarter the
 size of plain 16-bit audio: about 11 KB per second at its 22 kHz. The light has
 about 600 KB for the horn, so that is about 50 s. A plain **16-bit PCM** WAV
 (mono or stereo, any sample rate) plays too, but only about 13 s of it fits.
-Uploading a horn replaces the one that was there. The horn plays once per
+Uploading a horn replaces the one that was there; a file that is too big or
+isn't a WAV is refused and leaves the old one alone. The horn plays once per
 goal, and the lights run for the **Light duration** setting.
 
 ## Syncing to your TV
@@ -133,14 +165,21 @@ signal where the light sits.
 
 ```
 src/config.h      pins and defaults
-src/main.cpp      WiFi setup, button, main loop
-src/nhl.cpp       NHL score polling + goal detection
+src/main.cpp      startup and main loop
+src/wifi_link.cpp joining WiFi and the setup network (runs in its own task)
+src/buttons.cpp   TEST, VOL+, VOL-
+src/nhl.cpp       NHL score polling + goal detection (runs in its own task)
 src/httpget.h     the small HTTP reader the polling uses (PC test: tools/test_httpget.cpp)
 src/tower.cpp     light sequencing / patterns (runs in its own task)
 src/celebrate.cpp goal celebration, WAV player, synth siren
-src/web.cpp       settings page, status, WAV upload
+src/web.cpp       settings page, status, horn upload, firmware update
 src/settings.cpp  settings stored in flash (NVS)
-docs/WIRING.md    parts list and schematic
+src/names.h       turns a typed name into a network name
+src/wav.h         reads a horn file's header
 src/adpcm.h       decoder for compressed (IMA ADPCM) horn files (PC test: tools/test_adpcm.cpp)
 tools/make_horn.sh audio conversion helper
+tools/run_tests.sh builds and runs the PC tests (tools/test_*.cpp, tools/stubs/)
+cad/              circuit boards, LED strips and printed parts (each folder has a README)
+docs/WIRING.md    parts list and schematic
+docs/PLAN.md      build notes and decisions
 ```

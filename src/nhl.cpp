@@ -3,15 +3,23 @@
 #include <NetworkClientSecure.h>
 #include <WiFi.h>
 #include <esp_random.h>
+#include <atomic>
 #include <map>
+#include <mutex>
 #include "celebrate.h"
 #include "config.h"
 #include "httpget.h"
 #include "settings.h"
 
+// The polling task writes what follows and the loop task reads it, so either
+// one holds `lock` while it does. Never hold it while waiting on the network.
+static std::mutex lock;
+typedef std::lock_guard<std::mutex> Locked;
+
 // What we last believed a favorite team's score to be, keyed by game id +
 // home/away side.
 struct Known {
+  String team;
   int score;
   int lower;            // a lower score the feed has started reporting, or -1
   uint32_t lowerSince;  // millis() when it first did
@@ -19,13 +27,20 @@ struct Known {
   uint32_t liveAt;      // millis() when it last was
 };
 static std::map<uint64_t, Known> known;
+struct Goal {
+  uint32_t at;   // millis() when it is celebrated (TV delay)
+  String team;
+  int score;     // the team's score with this goal
+};
+static std::vector<Goal> pending;
 static std::vector<GameView> favGames;
-static std::vector<uint32_t> pendingAt;   // millis() when a delayed goal fires
-static std::vector<String> pendingWho;
+static String favTeams;              // our own copy; the web page changes the setting
 static String lastError = "not polled yet";
-static uint32_t lastPoll = 0, nextPoll = 0, lastTookMs = 0;
+static uint32_t nextPoll = 0;
 static uint32_t nextScoreboard = 0;  // millis() when the all-games feed is due again
-static uint8_t fails = 0;            // failed polls in a row
+
+static std::atomic<uint32_t> lastPoll{0}, lastTookMs{0};
+static uint8_t fails = 0;            // failed polls in a row; polling task only
 
 // "score/now" answers with a redirect to the current date's feed. Remember
 // where it pointed for a few minutes so most polls need a single request.
@@ -57,6 +72,12 @@ static bool isLive(const String &state) { return state == "LIVE" || state == "CR
 // Live or about to start: followed through the game's own small feed.
 static bool isHot(const String &state) { return isLive(state) || state == "PRE"; }
 
+static void setError(const String &e) {
+  Locked l(lock);
+  lastError = e;
+}
+
+// Call with `lock` held.
 static void scoreSeen(uint32_t gameId, bool home, const String &team, int score, bool live) {
   uint64_t key = ((uint64_t)gameId << 1) | home;
   uint32_t now = millis();
@@ -64,7 +85,7 @@ static void scoreSeen(uint32_t gameId, bool home, const String &team, int score,
   if (it == known.end()) {
     // First time we see this game: record a baseline, don't celebrate
     // goals that happened before boot.
-    known[key] = {score, -1, 0, live, now};
+    known[key] = {team, score, -1, 0, live, now};
     return;
   }
   Known &k = it->second;
@@ -75,9 +96,8 @@ static void scoreSeen(uint32_t gameId, bool home, const String &team, int score,
   }
   if (score > k.score) {
     if (inPlay) {
-      for (int g = k.score; g < score; g++) {
-        pendingAt.push_back(now + settings.delayS * 1000UL);
-        pendingWho.push_back(team + " goal! (" + String(score) + ")");
+      for (int g = k.score + 1; g <= score; g++) {
+        pending.push_back({now + settings.delayS * (uint32_t)1000, team, g});
       }
     }
     k.score = score;
@@ -117,7 +137,7 @@ static int fetchJson(const String &path, JsonDocument &filter, JsonDocument &doc
   for (int attempt = 0; attempt < 2; attempt++) {
     bool reused = tls && tls->connected() && millis() - tlsUsedAt < LINK_MAX_IDLE_MS;
     if (!openLink()) {
-      lastError = "can't connect to the NHL server";
+      setError("can't connect to the NHL server");
       return 0;
     }
     HttpReader<NetworkClientSecure> rd(*tls, NET_IDLE_MS);
@@ -125,7 +145,7 @@ static int fetchJson(const String &path, JsonDocument &filter, JsonDocument &doc
     if (!httpSendGet(*tls, NHL_HOST, path.c_str()) || !rd.readHead(head)) {
       closeLink();
       if (reused) continue;  // the server had dropped the idle connection: once more on a new one
-      lastError = "no answer from the NHL server";
+      setError("no answer from the NHL server");
       return 0;
     }
     tlsUsedAt = millis();
@@ -137,17 +157,17 @@ static int fetchJson(const String &path, JsonDocument &filter, JsonDocument &doc
     if (err || !rd.finish() || !head.keepAlive) closeLink();
     if (err) {
       if (rd.end() == HttpReader<NetworkClientSecure>::TIMEOUT) {
-        lastError = "download stalled after " + String(rd.bodyBytes()) + " bytes";
+        setError("download stalled after " + String(rd.bodyBytes()) + " bytes");
       } else if (rd.end() == HttpReader<NetworkClientSecure>::CLOSED) {
-        lastError = "connection dropped after " + String(rd.bodyBytes()) + " bytes";
+        setError("connection dropped after " + String(rd.bodyBytes()) + " bytes");
       } else {
-        lastError = String("JSON: ") + err.c_str();
+        setError(String("JSON: ") + err.c_str());
       }
       return 0;
     }
     return head.status;
   }
-  lastError = "no answer from the NHL server";
+  setError("no answer from the NHL server");
   return 0;
 }
 
@@ -171,7 +191,7 @@ static void addGameFilter(JsonObject g) {
 }
 
 // Reads one game object (same shape in both feeds) and checks it for goals.
-// False when neither side is a favorite.
+// False when neither side is a favorite. Call with `lock` held.
 static bool readGame(JsonObjectConst game, GameView &v) {
   v.id = game["id"] | 0;
   v.state = game["gameState"] | "";
@@ -179,7 +199,7 @@ static bool readGame(JsonObjectConst game, GameView &v) {
   v.home = game["homeTeam"]["abbrev"] | "";
   v.awayScore = game["awayTeam"]["score"] | 0;
   v.homeScore = game["homeTeam"]["score"] | 0;
-  bool favAway = settings.isFavorite(v.away), favHome = settings.isFavorite(v.home);
+  bool favAway = teamInList(favTeams, v.away), favHome = teamInList(favTeams, v.home);
   if (!favAway && !favHome) return false;
   bool live = isLive(v.state);
   if (favAway) scoreSeen(v.id, false, v.away, v.awayScore, live);
@@ -214,11 +234,12 @@ static bool pollScoreboard(bool hot) {
     datedPathAt = millis();
   }
   if (code != 200) {
-    lastError = "HTTP " + String(code);
+    setError("HTTP " + String(code));
     datedPath = "";  // ask "now" again next time
     return false;
   }
 
+  Locked l(lock);
   favGames.clear();
   for (JsonObjectConst game : doc["games"].as<JsonArrayConst>()) {
     GameView v;
@@ -229,45 +250,64 @@ static bool pollScoreboard(bool hot) {
 
 // One game's own feed: a tenth of the size of the all-games feed, so it is
 // quick and seldom cut short.
-static bool pollGame(GameView &g) {
+static bool pollGame(uint32_t id) {
   JsonDocument filter;
   addGameFilter(filter.to<JsonObject>());
   JsonDocument doc;
   char path[64];
-  snprintf(path, sizeof(path), NHL_GAME_PATH, (unsigned long)g.id);
+  snprintf(path, sizeof(path), NHL_GAME_PATH, (unsigned long)id);
   int code = fetchJson(fresh(path), filter, doc, nullptr);
   if (!code) return false;
-  GameView v;
-  if (code == 200 && (doc["id"] | 0u) == g.id && readGame(doc.as<JsonObjectConst>(), v)) {
-    g = v;
-    return true;
+  if (code != 200 || (doc["id"] | 0u) != id) {
+    setError(code == 200 ? String("unexpected answer for the game") : "HTTP " + String(code));
+    return false;
   }
-  lastError = code == 200 ? String("unexpected answer for the game") : "HTTP " + String(code);
-  return false;
+  Locked l(lock);
+  GameView v;
+  // Not a favorite any more when the teams were changed while this was on its way.
+  if (!readGame(doc.as<JsonObjectConst>(), v)) return true;
+  for (auto &g : favGames) {
+    if (g.id == id) g = v;
+  }
+  return true;
 }
 
-static bool anyHot() {
+// The favorites' games that are on or about to start.
+static std::vector<uint32_t> hotGames() {
+  Locked l(lock);
+  std::vector<uint32_t> ids;
   for (auto &g : favGames) {
-    if (isHot(g.state)) return true;
+    if (isHot(g.state)) ids.push_back(g.id);
   }
-  return false;
+  return ids;
 }
 
 static bool poll() {
-  bool hot = anyHot();
-  if (!hot || (int32_t)(millis() - nextScoreboard) >= 0) {
+  std::vector<uint32_t> games = hotGames();
+  bool hot = !games.empty(), due;
+  {
+    Locked l(lock);
+    due = (int32_t)(millis() - nextScoreboard) >= 0;
+    // Set before asking, so teams changed meanwhile still bring the next one forward.
+    if (!hot || due) nextScoreboard = millis() + SCOREBOARD_HOT_MS;
+  }
+  if (!hot || due) {
     bool ok = pollScoreboard(hot);
-    nextScoreboard = millis() + (ok ? SCOREBOARD_HOT_MS : SCOREBOARD_RETRY_MS);
+    if (!ok) {
+      Locked l(lock);
+      nextScoreboard = millis() + SCOREBOARD_RETRY_MS;
+    }
     // While a game is on, a failed all-games read must not hold up the game's own feed.
     if (ok || !hot) return ok;
   }
   bool ok = true;
-  for (auto &g : favGames) {
-    if (isHot(g.state) && !pollGame(g)) ok = false;
+  for (uint32_t id : games) {
+    if (!pollGame(id)) ok = false;
   }
   return ok;
 }
 
+// Call with `lock` held.
 static uint32_t pollIntervalMs(bool ok) {
   bool live = false, pre = false;
   for (auto &g : favGames) {
@@ -285,40 +325,91 @@ static uint32_t pollIntervalMs(bool ok) {
   return favGames.empty() ? 300000 : 60000;  // FUT: check each minute for puck drop
 }
 
-void nhlLoop() {
-  // Fire delayed celebrations.
-  for (size_t i = 0; i < pendingAt.size();) {
-    if ((int32_t)(millis() - pendingAt[i]) >= 0 && !celebrateActive()) {
-      celebrateStart(pendingWho[i]);
-      pendingAt.erase(pendingAt.begin() + i);
-      pendingWho.erase(pendingWho.begin() + i);
-    } else {
-      i++;
-    }
+void nhlPollStep() {
+  uint32_t due;
+  {
+    Locked l(lock);
+    due = nextPoll;
   }
-
-  if (WiFi.status() != WL_CONNECTED || (int32_t)(millis() - nextPoll) < 0) return;
+  if (WiFi.status() != WL_CONNECTED || (int32_t)(millis() - due) < 0) return;
   uint32_t started = millis();
   bool ok = poll();
-  if (ok) lastError = "";
-  lastPoll = millis();
-  lastTookMs = lastPoll - started;
-  uint32_t wait = pollIntervalMs(ok);
-  nextPoll = lastPoll + wait;
+  uint32_t ended = millis(), wait;
+  lastPoll = ended;
+  lastTookMs = ended - started;
+  {
+    Locked l(lock);
+    if (ok) lastError = "";
+    wait = pollIntervalMs(ok);
+    if (nextPoll == due) nextPoll = ended + wait;   // else the teams changed meanwhile: poll again now
+    if (!ok) Serial.printf("[nhl] poll failed: %s\n", lastError.c_str());
+  }
   if (wait > LINK_MAX_IDLE_MS) closeLink();  // not worth holding open (or its memory) that long
-  if (!ok) Serial.printf("[nhl] poll failed: %s\n", lastError.c_str());
 }
 
-void nhlResetBaselines() {
-  known.clear();
-  pendingAt.clear();
-  pendingWho.clear();
-  favGames.clear();
-  nextPoll = nextScoreboard = millis();
+static void nhlTask(void *) {
+  for (;;) {
+    nhlPollStep();
+    vTaskDelay(pdMS_TO_TICKS(50));
+  }
 }
 
-const std::vector<GameView> &nhlFavoriteGames() { return favGames; }
-String nhlLastError() { return lastError; }
+void nhlBegin() {
+  nhlSetTeams(settings.teams);
+  // A TLS handshake and a JSON parse need a good deal of stack.
+  xTaskCreate(nhlTask, "nhl", 12 * 1024, nullptr, 1, nullptr);
+}
+
+void nhlLoop() {
+  if (celebrateActive()) return;   // one at a time
+  Goal goal;
+  {
+    Locked l(lock);
+    size_t i = 0;
+    while (i < pending.size() && (int32_t)(millis() - pending[i].at) < 0) i++;
+    if (i == pending.size()) return;
+    goal = pending[i];
+    pending.erase(pending.begin() + i);
+  }
+  celebrateStart(goal.team + " goal! (" + String(goal.score) + ")");
+}
+
+void nhlSetTeams(const String &teams) {
+  Locked l(lock);
+  favTeams = teams;
+  // Forget the teams that are gone: added back later, their old score would
+  // make every goal since then look new.
+  for (auto it = known.begin(); it != known.end();) {
+    it = teamInList(favTeams, it->second.team) ? std::next(it) : known.erase(it);
+  }
+  for (size_t i = pending.size(); i-- > 0;) {
+    if (!teamInList(favTeams, pending[i].team)) pending.erase(pending.begin() + i);
+  }
+  for (size_t i = favGames.size(); i-- > 0;) {
+    if (!teamInList(favTeams, favGames[i].away) && !teamInList(favTeams, favGames[i].home)) {
+      favGames.erase(favGames.begin() + i);
+    }
+  }
+  // Look for the new teams' games right away.
+  uint32_t now = millis();
+  nextPoll = now == nextPoll ? now - 1 : now;
+  nextScoreboard = now;
+}
+
+std::vector<GameView> nhlFavoriteGames() {
+  Locked l(lock);
+  return favGames;
+}
+
+String nhlLastError() {
+  Locked l(lock);
+  return lastError;
+}
+
+uint32_t nhlPendingGoals() {
+  Locked l(lock);
+  return pending.size();
+}
+
 uint32_t nhlLastPollMs() { return lastPoll; }
 uint32_t nhlLastPollTookMs() { return lastTookMs; }
-uint32_t nhlPendingGoals() { return pendingAt.size(); }
