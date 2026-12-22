@@ -5,7 +5,8 @@ cage built in, the red globe, the speaker cup and the three button plungers.
 
 The shape follows the original (MEASURED on it, see docs/PLAN.md) but isn't a
 copy: no emblem plate, a plain bow-tie button on the collar, printed seam lugs
-for M3 screws with heat-set inserts, and a panel hole for the barrel jack.
+for M3 screws with heat-set inserts, a ring of slots that lets the horn out, a
+panel hole for the barrel jack and an opening at the back for the USB plug.
 
 Coordinates: millimetres, Z up from the table, the tower screw on the Z axis.
 -Y is the FRONT (buttons). The halves split on the XZ plane (seam at +-X), so
@@ -17,6 +18,7 @@ Stack (from the table):
     4.9 - 7.1  bottom plate, 2.2 mm, that the insert's ears catch on
     80         speaker cup groove (the original's is at 75; moved up 5 mm so
                the insert's top end clears the cup)
+    87 - 100   sound slots, level with the front of the speaker
     112        tower PCB groove (MEASURED)
     115        globe flange groove
     136        top of the collar band, where the cage starts
@@ -61,8 +63,17 @@ SPK_FLANGE_T = 3.0
 SPK_CUP_H = 22.8           # MEASURED
 SPEAKER_D = 64.0           # MEASURED
 
+# The speaker faces up into a space the PCB closes off, so its sound leaves
+# through a ring of upright slots just above the cup's groove.
+SLOT_Z = (87.0, 100.0)
+SLOT_W = 3.0
+SLOT_PITCH = 7.5           # degrees; the slots nearest the seam lugs are left out
+
 INSERT_FLANGE_T = 4.9      # the rev07 insert: flange face to collar
 PLATE_T = 2.2              # its ears catch 2.4 mm above the flange
+
+# Shallow recesses in the underside for 10 mm stick-on rubber feet.
+PAD_D, PAD_DEPTH, PAD_R = 10.6, 0.6, 57.0
 
 # --- Cage -------------------------------------------------------------------------------
 BAR_D = 3.65               # MEASURED
@@ -87,13 +98,35 @@ RIBS = 120                 # fine vertical ribs on the cylinder
 # their actuators are about 3.5 mm below its bottom face (PTS645 angled).
 SWITCHES = {"TEST": (0.0, -39.6), "VOL+": (-10.075, -48.0), "VOL-": (10.075, -48.0)}
 BUTTON_Z = PCB_Z - PCB_T / 2 - 3.5
+CAP_Z = BUTTON_Z - 0.85    # the caps sit lower than the pins, clear of the PCB groove
+CAP_R = 3.1                # TEST
 BTN_CLEAR = 0.25
+# On the v2 board that was built, TEST's actuator sat about 1.5 mm further in
+# than drawn (MEASURED), so there is a second, longer TEST plunger.
+TEST_LONG = 1.5
+
+# --- USB opening in the back, in line with the XIAO's port ----------------------------------
+# The port's center is 5.4 mm above the board with the XIAO soldered on pins and
+# 7.9 mm on low-profile sockets. A plug's body (up to 12.5 x 7 mm) has to pass.
+USB_W = 14.0
+USB_Z = (114.3, 125.0)
+USB_CORNER = 1.5           # top corners cut at 45 deg
 
 # --- Seam screws (M3, heat-set insert in the back half) ------------------------------------
 LUG_Z = [18.0, 60.0, 101.0, 196.0, 236.0]
+LUG_T = 6.0                # each half's share
 SCREW_D = 3.4
 INSERT_D = 4.2             # M3 heat-set insert hole
+INSERT_DEPTH = 5.5
 HEAD_D = 6.5
+HEAD_DEPTH = 3.0           # M3 x 8: 3 mm through the front half, 5 mm into the insert
+LUG_HOLE = 3.9             # hole center, out from the shell's surface
+LUG_OUT = LUG_HOLE + HEAD_D / 2 + 1.75    # leaves 1.75 mm of wall around the screw head
+
+# Pins on the front half's seam face and holes in the back half's: (x, z, diameter).
+# They line the halves up where no screw is near: at the foot and above the globe's flange.
+PINS = [(s * x, z, d) for s in (-1, 1) for x, z, d in ((56.0, 3.5, 3.0), (54.75, 128.0, 2.6))]
+PIN_LEN = 2.5
 
 JACK_Z = 45.0              # panel-mount barrel jack, back of the neck
 JACK_D = 8.2               # for the common M8-threaded 5.5 x 2.1 jack
@@ -149,13 +182,11 @@ def shell():
     body = body.cut(cq.Workplane("XY").workplane(offset=-1).circle(45.5 + 0.4).extrude(INSERT_FLANGE_T + 1))
     body = body.cut(insert_opening(INSERT_FLANGE_T - 0.5, plate_top + 0.5))
 
-    # PCB groove, with keys at the board's flats so it can only sit one way round.
+    # PCB groove. It ends just past the board's flats, and those ends stop the
+    # board from turning.
     z0, z1 = PCB_Z - PCB_T / 2 - 0.15, PCB_Z + PCB_T / 2 + 0.15
-    body = body.cut(ring(COLLAR_IN_R - 1, PCB_R + SLOT_CLEAR, z0, z1))
-    for s in (-1, 1):
-        key = box(min(s * (PCB_FLAT_X + 0.3), s * (PCB_R + 2)), max(s * (PCB_FLAT_X + 0.3), s * (PCB_R + 2)),
-                  -15, 15, z0, z1).intersect(ring(0, PCB_R + SLOT_CLEAR + 0.1, z0, z1))
-        body = body.union(key)
+    end = PCB_FLAT_X + 0.35
+    body = body.cut(ring(COLLAR_IN_R - 1, PCB_R + SLOT_CLEAR, z0, z1).intersect(box(-end, end, -60, 60, z0, z1)))
     # Globe flange groove just above it.
     g0 = z1 + RIB
     body = body.cut(ring(COLLAR_IN_R - 1, GLOBE_FLANGE_R + SLOT_CLEAR, g0, g0 + GLOBE_FLANGE_T + 0.3))
@@ -169,10 +200,43 @@ def shell():
     body = body.union(revolve([(neck_in + 0.01, SPK_Z + h), (r_in, SPK_Z + h),
                                (r_in, SPK_Z + h + 1.5), (neck_in + 0.01, SPK_Z + h + 4.2)]))
 
+    # Sound slots.
+    for k in range(round(360 / SLOT_PITCH)):
+        a = (k + 0.5) * SLOT_PITCH
+        if NECK_R * abs(math.sin(math.radians(a))) > LUG_T + SLOT_W / 2 + 1.5:
+            body = body.cut(box(NECK_R - 6, COLLAR_R + 2, -SLOT_W / 2, SLOT_W / 2, *SLOT_Z)
+                            .rotate((0, 0, 0), (0, 0, 1), a))
+
+    # USB opening, and recesses for the rubber feet.
+    body = body.cut(usb_shape(0).extrude(-20).translate((0, COLLAR_IN_R - 5, 0)))
+    for a in (45, 135, 225, 315):
+        x, y = PAD_R * math.cos(math.radians(a)), PAD_R * math.sin(math.radians(a))
+        body = body.cut(cq.Workplane("XY").workplane(offset=-1).center(x, y).circle(PAD_D / 2).extrude(1 + PAD_DEPTH))
+
     # Barrel jack in the back of the neck.
     body = body.cut(cq.Workplane("XZ").workplane(offset=-(NECK_R - 8)).center(0, JACK_Z)
                     .circle(JACK_D / 2).extrude(-15))
     return body
+
+
+def usb_shape(grow, z0=USB_Z[0]):
+    """The USB opening seen from the back, on the XZ plane."""
+    w, top, c = USB_W / 2 + grow, USB_Z[1] + grow, USB_CORNER
+    return cq.Workplane("XZ").polyline([(-w, z0 - grow), (w, z0 - grow), (w, top - c), (w - c, top),
+                                        (-w + c, top), (-w, top - c)]).close()
+
+
+def usb_cover():
+    """Press-in cover for the USB opening. Print it standing on its flat edge."""
+    lip, z0 = 1.6, USB_Z[0] + 0.1
+    plug = usb_shape(-0.1).extrude(-10).translate((0, COLLAR_IN_R - 2, 0))
+    plug = plug.intersect(ring(COLLAR_R - 3.5, COLLAR_R + 0.6, z0, USB_Z[1]))
+    # Small ridges on the sides give the press fit.
+    for s in (-1, 1):
+        plug = plug.union(cq.Workplane("XY").workplane(offset=z0).center(s * (USB_W / 2 - 0.1), COLLAR_R - 2.6)
+                          .circle(0.3).extrude(5))
+    face = usb_shape(lip, z0=z0 + lip).extrude(-10).translate((0, COLLAR_R - 4, 0))
+    return plug.union(face.intersect(ring(COLLAR_R + 0.1, COLLAR_R + 1.3, 0, HEIGHT)))
 
 
 def insert_opening(z0, z1):
@@ -252,26 +316,33 @@ def lugs():
     for z in LUG_Z:
         r = lug_r(z)
         inner = r - (BAR_D / 2 if z > COLLAR_TOP else WALL) - 0.5
-        outer = r + 7.0
+        outer = r + LUG_OUT
         drop = outer - inner              # 45 deg chamfer under the lug, so it prints standing up
         for s in (-1, 1):
             xi, xo = s * inner, s * outer
             pts = [(xi, z - 5 - drop), (xo, z - 5), (xo, z + 5), (xi, z + 5)]
-            prof = cq.Workplane("XZ").workplane(offset=-6).polyline(pts).close().extrude(12)
+            prof = cq.Workplane("XZ").workplane(offset=-LUG_T).polyline(pts).close().extrude(2 * LUG_T)
             solids.append(prof)
-            holes.append((s * (r + 3.2), z))
+            holes.append((s * (r + LUG_HOLE), z))
     return solids, holes
 
 
 def split(body, holes):
     """Cut along the XZ plane. Front half (-Y) gets clearance holes with
-    counterbores; back half (+Y) gets holes for M3 heat-set inserts."""
+    counterbores and the locating pins; back half (+Y) gets holes for M3
+    heat-set inserts and for the pins."""
     front = body.intersect(box(-100, 100, -100, 0, -1, HEIGHT + 1))
     back = body.intersect(box(-100, 100, 0, 100, -1, HEIGHT + 1))
     for x, z in holes:
         front = front.cut(cq.Workplane("XZ").center(x, z).circle(SCREW_D / 2).extrude(10))
-        front = front.cut(cq.Workplane("XZ").workplane(offset=3).center(x, z).circle(HEAD_D / 2).extrude(10))
-        back = back.cut(cq.Workplane("XZ").center(x, z).circle(INSERT_D / 2).extrude(-5.5))
+        front = front.cut(cq.Workplane("XZ").workplane(offset=HEAD_DEPTH).center(x, z).circle(HEAD_D / 2).extrude(10))
+        back = back.cut(cq.Workplane("XZ").center(x, z).circle(INSERT_D / 2).extrude(-INSERT_DEPTH))
+    for x, z, d in PINS:
+        pin = cq.Workplane("XZ").workplane(offset=1).center(x, z).circle(d / 2).extrude(-1)
+        pin = pin.union(cq.Workplane().add(
+            cq.Solid.makeCone(d / 2, d / 2 - 0.5, PIN_LEN, pnt=cq.Vector(x, 0, z), dir=cq.Vector(0, 1, 0))))
+        front = front.union(pin)
+        back = back.cut(cq.Workplane("XZ").center(x, z).circle(d / 2 + 0.15).extrude(-(PIN_LEN + 0.6)))
     return front, back
 
 
@@ -280,11 +351,11 @@ def button_outline(name, grow=0.0):
     """Outside face of each button, in the XZ plane (seen from the front)."""
     x, _ = SWITCHES[name]
     if name == "TEST":
-        return cq.Workplane("XZ").center(0, BUTTON_Z).circle(3.2 + grow)
+        return cq.Workplane("XZ").center(0, CAP_Z).circle(CAP_R + grow)
     s = 1 if x > 0 else -1
     # Bow-tie wings: narrow at the middle, wide at the outside.
-    pts = [(s * (5.6 - grow), BUTTON_Z - 1.9 - grow), (s * (14.6 + grow), BUTTON_Z - 3.0 - grow),
-           (s * (14.6 + grow), BUTTON_Z + 3.0 + grow), (s * (5.6 - grow), BUTTON_Z + 1.9 + grow)]
+    pts = [(s * (5.6 - grow), CAP_Z - 1.9 - grow), (s * (14.6 + grow), CAP_Z - 3.0 - grow),
+           (s * (14.6 + grow), CAP_Z + 3.0 + grow), (s * (5.6 - grow), CAP_Z + 1.9 + grow)]
     return cq.Workplane("XZ").polyline(pts).close()
 
 
@@ -300,17 +371,18 @@ def button_holes():
     return cut.intersect(box(-30, 30, -COLLAR_R - 5, -COLLAR_IN_R + 4, 0, 200))
 
 
-def plunger(name):
+def plunger(name, longer=0.0):
     """Button cap through the collar wall, a stop plate inside, and a pin to
     the switch actuator. Fit from inside before closing the halves."""
     x, y_act = SWITCHES[name]
-    y_out = -COLLAR_R - 1.0             # 1 mm proud at the middle of the front
+    y_act += longer
+    y_out = -COLLAR_R - (1.5 if name == "TEST" else 1.0)    # how far it stands out of the wall
     # Stop plate inside the wall, kept under the PCB groove; it starts where
     # the curved wall's inside face is, at the plate's outer corner.
     stop_w = 9.0 if name == "TEST" else 11.0
     y_stop = wall_inside_y([abs(x) + stop_w / 2]) + 0.3
     cap = button_outline(name).extrude(-(y_stop - y_out)).translate((0, y_out, 0))
-    stop = box(x - stop_w / 2, x + stop_w / 2, y_stop, y_stop + 1.6, BUTTON_Z - 3.0, BUTTON_Z + 2.8)
+    stop = box(x - stop_w / 2, x + stop_w / 2, y_stop, y_stop + 1.6, CAP_Z - 4.4, PCB_Z - 2.3)
     pin = box(x - 1.2, x + 1.2, y_stop + 1.6, y_act - 0.2, BUTTON_Z - 1.2, BUTTON_Z + 1.2)
     return cap.union(stop).union(pin)
 
@@ -341,7 +413,10 @@ def globe():
     z0, z1 = SKIRT_H + taper, cyl_top
     ribs = (cq.Workplane("XY").workplane(offset=z0).polyline(pts).close().extrude(z1 - z0)
             .cut(cq.Workplane("XY").workplane(offset=z0 - 1).circle(GLOBE_R - 0.2).extrude(z1 - z0 + 2)))
-    return g.union(ribs)
+    # Notch at the back for the USB plug. It also keeps the globe from turning.
+    z_top = USB_Z[1] + 0.4 - PLACE["globe"][2]
+    w = USB_W / 2 + 0.4
+    return g.union(ribs).cut(box(-w, w, SKIRT_IN_R - 6, GLOBE_FLANGE_R + 2, -1, z_top))
 
 
 # --- Speaker cup -------------------------------------------------------------------------------------
@@ -355,14 +430,16 @@ def speaker_cup():
     hole_r = SPEAKER_D / 2 - 4.0
     f = SPK_FLANGE_R - 0.2
     step_r = SPK_FLANGE_R - 3.0          # clear of the groove's upper rib
-    prof = [(r_body - t, 0), (f, 0), (f, SPK_FLANGE_T), (step_r, SPK_FLANGE_T),
+    # The rim's inside edge is cut back at 45 deg: the battery sled ends just below it.
+    prof = [(r_body + 1.0, 0), (f, 0), (f, SPK_FLANGE_T), (step_r, SPK_FLANGE_T),
             (r_body, SPK_FLANGE_T + (step_r - r_body)),
             (r_body, top), (hole_r, top), (hole_r, top - t),
-            (r_body - t, top - t - (r_body - t - hole_r))]     # 45 deg underside, no support
+            (r_body - t, top - t - (r_body - t - hole_r)),     # 45 deg underside, no support
+            (r_body - t, 3.0)]
     cup = revolve(prof)
     cup = cup.cut(cq.Workplane("XY").workplane(offset=top - 1.5).circle(SPEAKER_D / 2 + 0.4).extrude(2))
     # Notch for the speaker wires.
-    cup = cup.cut(box(-3, 3, 0, SPK_FLANGE_R + 1, -1, 6))
+    cup = cup.cut(box(-5, 5, 0, SPK_FLANGE_R + 1, -1, 6))
     return cup
 
 
@@ -380,7 +457,9 @@ def build():
         "housing_back": back,
         "globe": globe(),
         "speaker_cup": speaker_cup(),
+        "usb_cover": usb_cover(),
         "button_test": plunger("TEST"),
+        "button_test_long": plunger("TEST", TEST_LONG),
         "button_vol_plus": plunger("VOL+"),
         "button_vol_minus": plunger("VOL-"),
     }
@@ -402,5 +481,6 @@ if __name__ == "__main__":
         cq.exporters.export(p, str(OUT / f"{name}.stl"), tolerance=0.03, angularTolerance=0.1)
         bb = p.val().BoundingBox()
         print(f"{name:18s} {bb.xlen:6.1f} x {bb.ylen:6.1f} x {bb.zlen:6.1f} mm  {p.val().Volume() / 1000:6.1f} cm3")
-        asm.add(p.translate(PLACE.get(name, (0, 0, 0))), name=name)
+        if name != "button_test_long":     # it takes the place of button_test
+            asm.add(p.translate(PLACE.get(name, (0, 0, 0))), name=name)
     asm.save(str(OUT / "assembly.step"))
